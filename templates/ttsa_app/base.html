@@ -305,6 +305,8 @@
         @media (max-width: 768px) {
             .sidebar {
                 position: fixed;
+                top: 0;
+                left: 0;
                 z-index: 50;
                 height: 100vh;
                 transform: translateX(-100%);
@@ -427,7 +429,13 @@
                         {{ academy_settings.academy_name }}
                     </h1>
                 </a>
-                
+
+                <!-- Play link -->
+                <a href="{% url 'chess_game' %}" class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-red-500 text-white text-sm font-semibold hover:shadow-md transition">
+                    <i class="fas fa-chess"></i>
+                    <span class="hidden sm:inline">Play</span>
+                </a>
+
                 <!-- User Info -->
                 {% if user.is_authenticated %}
                 <div class="flex items-center space-x-2 sm:space-x-4">
@@ -497,9 +505,9 @@
     
     <div class="app-shell flex min-h-0 pt-0">
         <!-- Sidebar -->
-        <aside id="sidebar" class="sidebar w-64 bg-white shadow-xl overflow-y-auto">
-            <nav class="p-4">
-                <ul class="space-y-2">
+        <aside id="sidebar" class="sidebar w-64 bg-white shadow-xl overflow-y-auto flex flex-col">
+            <nav class="p-4 flex-1 flex flex-col">
+                <ul class="space-y-2 flex flex-col flex-1">
                                         <li>
                         <a href="{% url 'chess_game' %}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'chess_game' %}bg-purple-100 text-purple-700{% endif %}">
                             <i class="fas fa-chess text-lg"></i>
@@ -507,20 +515,20 @@
                         </a>
                     </li>
                     <li>
-                        <a href="{% url 'multiplayer_create' %}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'multiplayer_create' %}bg-purple-100 text-purple-700{% endif %}">
+                        <a href="{% url 'multiplayer_create' %}" data-section="multiplayer" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'multiplayer_create' %}bg-purple-100 text-purple-700{% endif %}">
                             <i class="fas fa-users text-lg"></i>
                             <span>{% if user.is_authenticated %}Create Game{% else %}Play as Guest{% endif %}</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{% url 'video_lessons' %}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'video_lessons' %}bg-purple-100 text-purple-700{% endif %}">
+                        <a href="{% url 'video_lessons' %}" data-section="videos" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'video_lessons' %}bg-purple-100 text-purple-700{% endif %}">
                             <i class="fas fa-video text-lg"></i>
                             <span>Video Lessons</span>
                         </a>
                     </li>
                     {% if user.is_authenticated %}
                     <li>
-                        <a href="{% url 'tournaments' %}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'tournaments' %}bg-purple-100 text-purple-700{% endif %}">
+                        <a href="{% url 'tournaments' %}" data-section="tournaments" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'tournaments' %}bg-purple-100 text-purple-700{% endif %}">
                             <i class="fas fa-medal text-lg"></i>
                             <span>Tournaments</span>
                         </a>
@@ -528,7 +536,7 @@
                     {% endif %}
                     {% if user.is_authenticated and user.can_manage_tournaments %}
                     <li>
-                        <a href="{% url 'player_tournament_list' %}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-50 transition {% if request.resolver_match.url_name == 'player_tournament_list' or request.resolver_match.url_name == 'player_tournament_create' or request.resolver_match.url_name == 'player_tournament_manage' %}bg-indigo-100 text-indigo-700{% endif %}">
+                        <a href="{% url 'player_tournament_list' %}" data-section="management" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-50 transition {% if request.resolver_match.url_name == 'player_tournament_list' or request.resolver_match.url_name == 'player_tournament_create' or request.resolver_match.url_name == 'player_tournament_manage' %}bg-indigo-100 text-indigo-700{% endif %}">
                             <i class="fas fa-tasks text-lg"></i>
                             <span>Management</span>
                         </a>
@@ -544,14 +552,14 @@
                     {% endif %}
                     {% if user.is_authenticated %}
                     <li>
-                        <a href="{% url 'settings' %}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'settings' %}bg-purple-100 text-purple-700{% endif %}">
+                        <a href="{% url 'settings' %}" data-section="settings" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 transition {% if request.resolver_match.url_name == 'settings' %}bg-purple-100 text-purple-700{% endif %}">
                             <i class="fas fa-cog text-lg"></i>
                             <span>Settings</span>
                         </a>
                     </li>
                     {% endif %}
                     {% if user.is_authenticated %}
-                    <li class="pt-4 border-t">
+                    <li class="pt-4 border-t mt-auto">
                         <form action="{% url 'logout' %}" method="post">
                             {% csrf_token %}
                             <button type="submit" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-red-50 text-red-600 transition w-full text-left">
@@ -790,6 +798,379 @@
         })();
     </script>
 
-    {% block extra_js %}{% endblock %}
+    <div id="spaPageScripts" hidden>{% block extra_js %}{% endblock %}</div>
+
+    <script>
+    // Single-page navigation: sidebar links swap the main content via fetch
+    // instead of doing a full page load.
+    (function () {
+        const sidebar = document.getElementById('sidebar');
+        const main = document.querySelector('.app-shell main');
+        if (!sidebar || !main) return;
+
+        const pageScriptsHost = document.getElementById('spaPageScripts');
+        let spaFetchController = null;
+        let spaLoading = false;
+        // AbortController whose signal is attached to every listener registered
+        // by page scripts, so they are removed when the next page loads.
+        let spaPageAbort = null;
+
+        // Progress bar shown while a section loads
+        const progressBar = document.createElement('div');
+        progressBar.id = 'spaProgressBar';
+        progressBar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#f97316,#ea580c);z-index:9999;transition:width .3s ease,opacity .3s ease;opacity:0;pointer-events:none;';
+        document.body.appendChild(progressBar);
+
+        function setProgress(pct, fade) {
+            progressBar.style.opacity = fade ? '0' : '1';
+            progressBar.style.width = pct + '%';
+        }
+
+        // Rewrite top-level const/let/class so re-executed page scripts do not
+        // throw "already declared" errors on repeat visits.
+        function spaScriptText(text) {
+            return text
+                .replace(/\b(const|let)(?=\s*[$A-Za-z_{[(])/g, 'var')
+                .replace(/(^|[{}\n;])\s*class\s+([A-Za-z_$][\w$]*)/g, '$1var $2 = class $2');
+        }
+
+        function isExecutableScript(script) {
+            const type = (script.getAttribute('type') || '').toLowerCase();
+            return !type || type === 'text/javascript' || type === 'application/javascript' || type === 'module';
+        }
+
+        // Execute a script element once; DOMContentLoaded handlers fire
+        // immediately because the DOM is already ready. Listeners registered
+        // while the script runs are tied to spaPageAbort so they are cleaned
+        // up on the next navigation instead of accumulating.
+        function appendExecutableScript(s, container) {
+            const origAdd = EventTarget.prototype.addEventListener;
+            EventTarget.prototype.addEventListener = function (type, fn, opt) {
+                if ((this === document || this === window) && type === 'DOMContentLoaded') {
+                    if (typeof fn === 'function') {
+                        try { fn(); } catch (e) { console.error(e); }
+                    }
+                    return;
+                }
+                let options = opt;
+                if (typeof options === 'boolean') options = { capture: options };
+                else if (!options || typeof options !== 'object') options = {};
+                else options = Object.assign({}, options);
+                if (spaPageAbort && !options.signal) options.signal = spaPageAbort.signal;
+                return origAdd.call(this, type, fn, options);
+            };
+            try {
+                (container || document.body).appendChild(s);
+            } finally {
+                EventTarget.prototype.addEventListener = origAdd;
+            }
+        }
+
+        // Re-run page scripts in order. Inline scripts are rewritten so repeat
+        // visits do not throw "already declared" errors; external scripts are
+        // skipped if already present in the document.
+        function runScripts(scripts, container) {
+            scripts.forEach(function (oldScript) {
+                if (oldScript.src) {
+                    const already = Array.from(document.scripts).some(function (s) { return s.src === oldScript.src; });
+                    if (already) return;
+                    const s = document.createElement('script');
+                    s.src = oldScript.src;
+                    (container || document.body).appendChild(s);
+                    return;
+                }
+                const s = document.createElement('script');
+                const type = oldScript.getAttribute('type');
+                if (type) s.setAttribute('type', type);
+                s.textContent = isExecutableScript(oldScript)
+                    ? spaScriptText(oldScript.textContent)
+                    : oldScript.textContent;
+                if (isExecutableScript(oldScript)) {
+                    appendExecutableScript(s, container);
+                } else {
+                    (container || document.body).appendChild(s);
+                }
+            });
+        }
+
+        // Copy page-specific head assets (styles, scripts) not already loaded
+        function syncHeadAssets(doc) {
+            document.querySelectorAll('head [data-spa-asset]').forEach(function (el) { el.remove(); });
+            const existing = new Set();
+            document.head.querySelectorAll('link[rel="stylesheet"], style, script').forEach(function (el) {
+                existing.add(el.src || el.href || el.textContent);
+            });
+            doc.head.querySelectorAll('style, link[rel="stylesheet"], script').forEach(function (node) {
+                const key = node.src || node.href || node.textContent;
+                if (existing.has(key)) return;
+                existing.add(key);
+                if (isExecutableScript(node)) {
+                    if (node.src) {
+                        const s = document.createElement('script');
+                        s.src = node.src;
+                        s.setAttribute('data-spa-asset', '1');
+                        document.head.appendChild(s);
+                    } else {
+                        const s = document.createElement('script');
+                        const type = node.getAttribute('type');
+                        if (type) s.setAttribute('type', type);
+                        s.setAttribute('data-spa-asset', '1');
+                        s.textContent = spaScriptText(node.textContent);
+                        appendExecutableScript(s, document.head);
+                    }
+                } else {
+                    const clone = node.cloneNode(true);
+                    clone.setAttribute('data-spa-asset', '1');
+                    document.head.appendChild(clone);
+                }
+            });
+        }
+
+        function updateActiveLink() {
+            const path = location.pathname;
+            sidebar.querySelectorAll('nav a').forEach(function (a) {
+                try {
+                    const linkPath = new URL(a.href, location.origin).pathname;
+                    const match = linkPath === path || (linkPath !== '/' && path.startsWith(linkPath + '/'));
+                    a.classList.remove('bg-purple-100', 'text-purple-700', 'bg-indigo-100', 'text-indigo-700', 'bg-red-100', 'text-red-700');
+                    if (match) {
+                        if (path.startsWith('/my-tournaments')) {
+                            a.classList.add('bg-indigo-100', 'text-indigo-700');
+                        } else {
+                            a.classList.add('bg-purple-100', 'text-purple-700');
+                        }
+                    }
+                } catch (e) {}
+            });
+        }
+
+        // ---- Merged single-page sections (app.html) ----
+        const SECTION_TITLES = {
+            multiplayer: 'Create Multiplayer Game - TTSA Academy',
+            videos: 'Video Lessons - TTSA Academy',
+            tournaments: 'Tournaments - TTSA Academy',
+            management: 'My Tournaments - TTSA Academy',
+            settings: 'Settings - TTSA Academy'
+        };
+        // Map section URL path -> {name, url} from the sidebar links
+        const SECTION_PATHS = {};
+        sidebar.querySelectorAll('a[data-section]').forEach(function (a) {
+            try {
+                SECTION_PATHS[new URL(a.href, location.origin).pathname] = {
+                    name: a.dataset.section,
+                    url: a.getAttribute('href')
+                };
+            } catch (e) {}
+        });
+
+        function sectionInfoForPath(path) {
+            return SECTION_PATHS[path] || null;
+        }
+
+        function hasSpaSections() {
+            return !!document.querySelector('[data-spa-section]');
+        }
+
+        function showSpaSection(name, url, pushState) {
+            document.querySelectorAll('[data-spa-section]').forEach(function (el) {
+                el.style.display = el.dataset.spaSection === name ? '' : 'none';
+            });
+            if (SECTION_TITLES[name]) document.title = SECTION_TITLES[name];
+            if (url && pushState !== false) {
+                history.pushState({ spaSection: name }, '', url);
+            }
+            updateActiveLink();
+            window.scrollTo(0, 0);
+            window.dispatchEvent(new CustomEvent('spa:section-changed', { detail: { section: name } }));
+        }
+
+        function cleanupStrayDialogs() {
+            document.body.querySelectorAll('.fixed.inset-0.bg-black').forEach(function (el) {
+                if (['mobileMenuOverlay', 'playerPlusModal'].includes(el.id)) return;
+                if (!el.classList.contains('hidden')) el.remove();
+            });
+        }
+
+        // ---- Prefetch on hover/touch so navigations feel instant ----
+        const spaPrefetchCache = new Map();
+
+        // Resolve an anchor to a same-origin app URL, or null if it should
+        // not be handled by the SPA loader.
+        function spaLinkUrl(a) {
+            if (!a || a.closest('[data-no-spa]')) return null;
+            if (a.target === '_blank' || a.hasAttribute('download')) return null;
+            const href = a.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return null;
+            if (href.includes('ttsa-admin')) return null;
+            let url;
+            try { url = new URL(href, location.href); } catch (err) { return null; }
+            if (url.origin !== location.origin) return null;
+            if (url.href === location.href) return null;
+            return url.pathname + url.search + url.hash;
+        }
+
+        function spaPrefetch(url) {
+            if (!url || url.indexOf('/api/') === 0 || spaPrefetchCache.has(url)) return;
+            const entry = fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            }).then(function (res) {
+                return res.ok ? res.text() : null;
+            }).catch(function () { return null; });
+            spaPrefetchCache.set(url, entry);
+            setTimeout(function () { spaPrefetchCache.delete(url); }, 30000);
+            if (spaPrefetchCache.size > 30) {
+                spaPrefetchCache.delete(spaPrefetchCache.keys().next().value);
+            }
+        }
+
+        let spaPrefetchTimer = null;
+        document.addEventListener('pointerover', function (e) {
+            const a = e.target.closest('a[href]');
+            if (a && a.dataset && a.dataset.section) return; // section links need no fetch
+            const u = spaLinkUrl(a);
+            if (!u) return;
+            clearTimeout(spaPrefetchTimer);
+            spaPrefetchTimer = setTimeout(function () { spaPrefetch(u); }, 60);
+        });
+        document.addEventListener('touchstart', function (e) {
+            const a = e.target.closest('a[href]');
+            if (a && a.dataset && a.dataset.section) return;
+            const u = spaLinkUrl(a);
+            if (u) spaPrefetch(u);
+        }, { passive: true });
+
+        async function spaNavigate(url, pushState) {
+            if (spaLoading) return;
+            spaLoading = true;
+            // Only show the progress bar if the load takes a noticeable time
+            let progressVisible = false;
+            const progressTimer = setTimeout(function () { progressVisible = true; setProgress(30, false); }, 250);
+            const showProgress = function (pct) { if (progressVisible) setProgress(pct, false); };
+            if (spaFetchController) spaFetchController.abort();
+            spaFetchController = new AbortController();
+
+            window.dispatchEvent(new CustomEvent('spa:before-navigate'));
+            cleanupStrayDialogs();
+
+            try {
+                let html = null;
+                const pending = spaPrefetchCache.get(url);
+                if (pending) {
+                    spaPrefetchCache.delete(url);
+                    html = await pending;
+                }
+                if (html === null || html === undefined) {
+                    const res = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: spaFetchController.signal,
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    html = await res.text();
+                }
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const newMain = doc.querySelector('.app-shell main');
+
+                // Not an app-shell page (login, signup, admin, etc.) -> hard navigate
+                if (!newMain) {
+                    clearTimeout(progressTimer);
+                    window.location.href = url;
+                    return;
+                }
+
+                showProgress(80);
+                // Invalidate listeners registered by the previous page's scripts
+                if (spaPageAbort) spaPageAbort.abort();
+                spaPageAbort = new AbortController();
+                syncHeadAssets(doc);
+                main.innerHTML = newMain.innerHTML;
+                main.scrollTop = 0;
+                window.scrollTo(0, 0);
+
+                // Re-execute the new page's content scripts, then the scripts
+                // from its extra_js block (kept inside #spaPageScripts).
+                runScripts(Array.from(main.querySelectorAll('script')));
+                if (pageScriptsHost) {
+                    pageScriptsHost.innerHTML = '';
+                    const newPageScripts = doc.getElementById('spaPageScripts');
+                    if (newPageScripts) {
+                        runScripts(Array.from(newPageScripts.querySelectorAll('script')), pageScriptsHost);
+                    }
+                }
+
+                document.title = doc.title;
+                if (pushState !== false) history.pushState({ spa: true }, '', url);
+                updateActiveLink();
+                window.dispatchEvent(new CustomEvent('spa:navigated'));
+                clearTimeout(progressTimer);
+                if (progressVisible) {
+                    setProgress(100, false);
+                    setTimeout(function () { setProgress(0, true); }, 250);
+                }
+            } catch (e) {
+                clearTimeout(progressTimer);
+                if (progressVisible) setProgress(0, true);
+                if (e.name !== 'AbortError') {
+                    console.error('SPA navigation failed, falling back to full load', e);
+                    window.location.href = url;
+                    return;
+                }
+            } finally {
+                spaLoading = false;
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented) return;
+            const a = e.target.closest('a[href]');
+            if (!a || a.closest('[data-no-spa]')) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download')) return;
+            const href = a.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+            if (href.includes('ttsa-admin')) return; // admin is a separate app
+            let url;
+            try { url = new URL(href, location.href); } catch (err) { return; }
+            if (url.origin !== location.origin) return;
+            // Merged single-page sections switch instantly without a fetch
+            if (a.dataset.section && hasSpaSections() && sectionInfoForPath(url.pathname)?.name === a.dataset.section) {
+                e.preventDefault();
+                document.getElementById('sidebar')?.classList.remove('open');
+                document.getElementById('mobileMenuOverlay')?.classList.add('hidden');
+                document.body.style.overflow = '';
+                showSpaSection(a.dataset.section, url.pathname + url.search + url.hash, true);
+                return;
+            }
+            if (url.href === location.href) {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            document.getElementById('sidebar')?.classList.remove('open');
+            document.getElementById('mobileMenuOverlay')?.classList.add('hidden');
+            document.body.style.overflow = '';
+            spaNavigate(url.pathname + url.search + url.hash, true);
+        });
+
+        window.addEventListener('popstate', function (e) {
+            const state = e.state || {};
+            if (state.spaSection) {
+                if (hasSpaSections()) {
+                    showSpaSection(state.spaSection, null, false);
+                } else {
+                    spaNavigate(location.pathname + location.search + location.hash, false);
+                }
+                return;
+            }
+            // Entries without state (initial page loads) - restore section if applicable
+            const info = sectionInfoForPath(location.pathname);
+            if (info && hasSpaSections() && !location.search) {
+                showSpaSection(info.name, null, false);
+                return;
+            }
+            spaNavigate(location.pathname + location.search + location.hash, false);
+        });
+    })();
+    </script>
 </body>
 </html>

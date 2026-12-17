@@ -12,9 +12,10 @@ MAX_AVATAR_SIZE = 1024 * 1024  # 1 MB
 
 class CustomUserCreationForm(UserCreationForm):
     email = forms.EmailField(required=True)
-    first_name = forms.CharField(max_length=30, required=True)
-    last_name = forms.CharField(max_length=30, required=True)
-    phone_number = forms.CharField(max_length=20, required=True)
+    # Optional fields - collected later in the flow (e.g. M-Pesa payment)
+    first_name = forms.CharField(max_length=30, required=False)
+    last_name = forms.CharField(max_length=30, required=False)
+    phone_number = forms.CharField(max_length=20, required=False)
 
     class Meta:
         model = User
@@ -31,29 +32,47 @@ class CustomUserCreationForm(UserCreationForm):
         user = super().save(commit=False)
         user.email = self.cleaned_data["email"]
         user.username = self.cleaned_data["email"]  # Use email as username
-        user.first_name = self.cleaned_data["first_name"]
-        user.last_name = self.cleaned_data["last_name"]
+        user.first_name = self.cleaned_data.get("first_name", "")
+        user.last_name = self.cleaned_data.get("last_name", "")
         if commit:
             user.save()
             # Create or update player profile with phone number
             from .models import PlayerProfile
             profile, created = PlayerProfile.objects.get_or_create(
                 user=user,
-                defaults={'phone_number': self.cleaned_data["phone_number"]}
+                defaults={'phone_number': self.cleaned_data.get("phone_number", "")}
             )
-            if not created:
+            if not created and self.cleaned_data.get("phone_number"):
                 profile.phone_number = self.cleaned_data["phone_number"]
                 profile.save()
         return user
 
 
 class ProfileForm(forms.ModelForm):
+    first_name = forms.CharField(max_length=150, required=True)
+    last_name = forms.CharField(max_length=150, required=True)
+
     class Meta:
         model = PlayerProfile
         fields = ['avatar', 'bio']
         widgets = {
             'bio': forms.Textarea(attrs={'rows': 4, 'placeholder': 'Tell us about yourself...'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.user_id:
+            self.fields['first_name'].initial = self.instance.user.first_name
+            self.fields['last_name'].initial = self.instance.user.last_name
+
+    def save(self, commit=True):
+        profile = super().save(commit=commit)
+        user = profile.user
+        user.first_name = self.cleaned_data['first_name'].strip()
+        user.last_name = self.cleaned_data['last_name'].strip()
+        if commit:
+            user.save(update_fields=['first_name', 'last_name'])
+        return profile
 
     ALLOWED_AVATAR_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
 
@@ -187,6 +206,7 @@ class AdminPlayerEditForm(forms.ModelForm):
     first_name = forms.CharField(max_length=30, required=False, widget=forms.TextInput(attrs={'placeholder': 'First Name'}))
     last_name = forms.CharField(max_length=30, required=False, widget=forms.TextInput(attrs={'placeholder': 'Last Name'}))
     rating = forms.IntegerField(required=False, widget=forms.NumberInput(attrs={'placeholder': 'Rating'}))
+    password = forms.CharField(required=False, min_length=8, widget=forms.PasswordInput(attrs={'placeholder': 'New password (optional)'}))
 
     class Meta:
         model = PlayerProfile
@@ -249,12 +269,15 @@ class AdminPlayerEditForm(forms.ModelForm):
         id_number = self.cleaned_data.get('id_number', '')
         phone_number = self.cleaned_data.get('phone_number', '')
         rating = self.cleaned_data.get('rating', None)
+        password = self.cleaned_data.get('password', '')
 
         # Update user fields
         self.player_instance.username = username
         self.player_instance.email = email
         self.player_instance.first_name = first_name
         self.player_instance.last_name = last_name
+        if password:
+            self.player_instance.set_password(password)
         self.player_instance.save()
 
         # Update profile fields

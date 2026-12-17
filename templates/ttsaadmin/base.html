@@ -10,7 +10,19 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="shortcut icon" href="{% static 'favicon.svg' %}">
-    
+
+    <script>
+        // Apply saved/system theme before first paint to avoid a flash
+        (function() {
+            try {
+                var theme = localStorage.getItem('ttsa-admin-theme');
+                if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-bs-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -278,6 +290,33 @@
             padding: 0.75rem;
         }
 
+        .sidebar-menu-item.logout-item {
+            color: #f87171;
+        }
+
+        .sidebar-menu-item.logout-item:hover {
+            color: #fca5a5;
+        }
+
+        .logout-form {
+            flex: 1;
+            margin: 0;
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            width: 100%;
+            background: none;
+            border: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            padding: 0;
+            text-align: left;
+        }
+
         .main-content {
             margin-left: var(--sidebar-width);
             margin-top: 60px;
@@ -298,10 +337,12 @@
 
             .sidebar.mobile-open {
                 transform: translateX(0);
+                box-shadow: 4px 0 20px rgba(0,0,0,0.3);
             }
 
             .main-content {
                 margin-left: 0;
+                padding: 1rem 0.75rem;
             }
 
             .main-content.expanded {
@@ -310,6 +351,44 @@
 
             .academy-name {
                 display: none;
+            }
+
+            .top-bar {
+                padding: 0.5rem 0.75rem;
+            }
+
+            .top-bar-right {
+                gap: 0.5rem;
+            }
+
+            .user-name {
+                display: none;
+            }
+
+            .academy-logo-img {
+                max-width: 90px;
+            }
+
+            .play-link span {
+                display: none;
+            }
+
+            .main-content .table-responsive {
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .main-content .card-body {
+                padding: 1rem 0.75rem;
+            }
+
+            .main-content h2.section-title,
+            .main-content h5 {
+                font-size: 1.15rem;
+            }
+
+            .main-content .card-header.d-flex {
+                flex-wrap: wrap;
+                gap: 0.5rem;
             }
         }
 
@@ -323,6 +402,54 @@
         .card:hover {
             transform: translateY(-5px);
             box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        /* Flat sections: remove boxed card containers inside the content area */
+        .main-content .card {
+            background: transparent;
+            border: none;
+            box-shadow: none !important;
+            border-radius: 0;
+        }
+
+        .main-content .card:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .main-content .card-header {
+            background: transparent !important;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+        }
+
+        .main-content .card-header:first-child {
+            padding-top: 0;
+        }
+
+        .main-content .card-body:first-child {
+            padding-top: 0.5rem;
+        }
+
+        /* Flatten inner list surfaces so sections sit directly on the page */
+        .main-content .list-group {
+            background: transparent;
+            border-radius: 0;
+        }
+
+        .main-content .list-group-item {
+            background: transparent;
+            border-left: none;
+            border-right: none;
+        }
+
+        .main-content .list-group-item:first-child {
+            border-top-left-radius: 0;
+            border-top-right-radius: 0;
+        }
+
+        .main-content .list-group-item:last-child {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
         }
 
         .stat-card {
@@ -349,6 +476,122 @@
             padding-bottom: 0.5rem;
             border-bottom: 2px solid var(--secondary-color);
         }
+
+        .theme-toggle {
+            cursor: pointer;
+            padding: 0.5rem;
+            transition: transform 0.2s;
+            color: var(--primary-color);
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+        }
+
+        .play-link {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: filter 0.15s ease, transform 0.1s ease;
+            margin-right: 0.5rem;
+        }
+
+        .play-link:hover {
+            filter: brightness(1.08);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        /* Dark theme overrides for custom (non-Bootstrap) styles */
+        html[data-bs-theme="dark"] {
+            color-scheme: dark;
+        }
+
+        html[data-bs-theme="dark"] body {
+            background-color: #0f1218;
+        }
+
+        html[data-bs-theme="dark"] .top-bar {
+            background: #171b24;
+            border-bottom-color: #2a2f3d;
+            color: #e9ecef;
+        }
+
+        html[data-bs-theme="dark"] .top-bar a {
+            color: #7fb3e0 !important;
+        }
+
+        html[data-bs-theme="dark"] .academy-name,
+        html[data-bs-theme="dark"] .user-name {
+            color: #e9ecef;
+        }
+
+        html[data-bs-theme="dark"] .sidebar-toggle,
+        html[data-bs-theme="dark"] .theme-toggle {
+            color: #e9ecef;
+        }
+
+        html[data-bs-theme="dark"] .sidebar-toggle:hover,
+        html[data-bs-theme="dark"] .theme-toggle:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        html[data-bs-theme="dark"] .bg-white {
+            background-color: var(--bs-tertiary-bg) !important;
+        }
+
+        html[data-bs-theme="dark"] .main-content .card-header {
+            background: transparent !important;
+            border-bottom-color: #2a2f3d;
+        }
+
+        html[data-bs-theme="dark"] .notification-dropdown {
+            background: var(--bs-tertiary-bg);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        html[data-bs-theme="dark"] .notification-item {
+            border-bottom-color: #2a2f3d;
+        }
+
+        html[data-bs-theme="dark"] .notification-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        html[data-bs-theme="dark"] .notification-message {
+            color: #adb5bd;
+        }
+
+        html[data-bs-theme="dark"] .notification-time,
+        html[data-bs-theme="dark"] .notification-empty {
+            color: #6c757d;
+        }
+
+        html[data-bs-theme="dark"] .section-title {
+            color: #e9ecef;
+        }
+
+        html[data-bs-theme="dark"] .card {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+        }
+
+        html[data-bs-theme="dark"] .card:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        html[data-bs-theme="dark"] .table-responsive {
+            scrollbar-color: #3a4050 #1a1e27;
+        }
     </style>
 </head>
 <body>
@@ -368,6 +611,13 @@
             </a>
         </div>
         <div class="top-bar-right">
+            <a href="{% url 'chess_game' %}" class="play-link" title="Play chess" target="_blank">
+                <i class="fas fa-chess"></i>
+                <span>Play</span>
+            </a>
+            <div class="theme-toggle" id="themeToggle" title="Toggle dark mode" role="button" tabindex="0" aria-label="Toggle dark mode">
+                <i class="fas fa-moon"></i>
+            </div>
             <div class="notification-bell" id="notificationBell">
                 <i class="fas fa-bell"></i>
                 <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
@@ -429,6 +679,15 @@
             <li class="sidebar-menu-item" data-section="settings">
                 <i class="fas fa-user-cog"></i>
                 <span>Settings</span>
+            </li>
+            <li class="sidebar-menu-item logout-item">
+                <form action="{% url 'logout' %}" method="post" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Log out</span>
+                    </button>
+                </form>
             </li>
         </ul>
     </div>
@@ -514,6 +773,35 @@
                 }
             }
         });
+
+        // Dark/light mode toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('i');
+
+        function syncThemeIcon() {
+            const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            themeIcon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+            themeToggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-bs-theme');
+                localStorage.setItem('ttsa-admin-theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
+                localStorage.setItem('ttsa-admin-theme', 'dark');
+            }
+            syncThemeIcon();
+        });
+        themeToggle.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                themeToggle.click();
+            }
+        });
+        syncThemeIcon();
 
         // Notification functionality
         const notificationBell = document.getElementById('notificationBell');

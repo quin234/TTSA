@@ -48,10 +48,38 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sites',
     'channels',
     'ttsa_app',
     'ttsaadmin',
+    # Django Allauth for OAuth (Google login)
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
 ]
+
+# Site ID required by allauth
+SITE_ID = 1
+
+# Authentication backends - Django's ModelAuth first, then allauth
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+# Custom social account adapter to ensure PlayerProfile is created
+SOCIALACCOUNT_ADAPTER = 'ttsa_app.social_adapter.SocialAccountAdapter'
+
+# Allauth account settings
+ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_USERNAME_REQUIRED = False
+ACCOUNT_AUTHENTICATION_METHOD = 'email'
+ACCOUNT_EMAIL_VERIFICATION = 'none'  # No email verification required for Google OAuth
+ACCOUNT_LOGIN_ON_EMAIL_VERIFICATION = True
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_AUTO_SIGNUP = True  # Auto-create accounts on social login
+SOCIALACCOUNT_AUTO_SIGNUP = True  # Skip signup form for social accounts
 
 # Additional middleware for static files
 MIDDLEWARE = [
@@ -60,7 +88,10 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'ttsa_app.middleware.PaidPlayerNameRequiredMiddleware',
+    'ttsaadmin.middleware.PageVisitMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -185,8 +216,8 @@ AUTH_USER_MODEL = 'ttsa_app.User'
 
 # Login URLs
 LOGIN_URL = '/login/'
-LOGIN_REDIRECT_URL = '/'
-LOGOUT_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = '/game/'
+LOGOUT_REDIRECT_URL = '/game/'
 
 # Session / CSRF / Security Headers
 # In production these should be True when HTTPS is terminated correctly.
@@ -196,6 +227,7 @@ SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', default=False, cast=bool
 SESSION_COOKIE_SAMESITE = config('SESSION_COOKIE_SAMESITE', default='Lax')
 CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', default=False, cast=bool)
 CSRF_COOKIE_SAMESITE = config('CSRF_COOKIE_SAMESITE', default='Lax')
+CSRF_FAILURE_VIEW = 'ttsa_app.views.csrf_failure_view'
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',
     default='https://ttsa.co.ke,https://www.ttsa.co.ke',
@@ -278,6 +310,28 @@ ELEZA_SMS_API_KEY = config('ELEZA_SMS_API_KEY', default='')
 ELEZA_SMS_BASE_URL = config('ELEZA_SMS_BASE_URL', default='https://api.elezasms.com')
 ELEZA_SMS_SENDER_ID = config('ELEZA_SMS_SENDER_ID', default='Cambridge')
 ELEZA_SMS_TIMEOUT = config('ELEZA_SMS_TIMEOUT', default=30, cast=int)
+
+# Google OAuth configuration
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'SCOPE': [
+            'profile',
+            'email',
+        ],
+        'AUTH_PARAMS': {
+            'access_type': 'online',
+        }
+    }
+}
+SOCIALACCOUNT_GOOGLE_CLIENT_ID = config('SOCIALACCOUNT_GOOGLE_CLIENT_ID', default='')
+SOCIALACCOUNT_GOOGLE_CLIENT_SECRET = config('SOCIALACCOUNT_GOOGLE_CLIENT_SECRET', default='')
+
+# Public site URL (used for M-Pesa callback URLs and absolute links)
+SITE_URL = config('SITE_URL', default='https://ttsa.co.ke').rstrip('/')
+
+# Key used to encrypt sensitive settings at rest (M-Pesa credentials).
+# Must be identical in every environment that reads these settings.
+ENCRYPTION_KEY = config('ENCRYPTION_KEY', default='')
 
 
 # Logging

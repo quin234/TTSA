@@ -7,104 +7,163 @@
     
     <!-- Dashboard Section -->
     <div id="section-dashboard" class="content-section">
-        <!-- Two Column Layout -->
-        <div class="row g-3 mb-3 dashboard-metrics">
-            <!-- Left Column: Upcoming Tournaments -->
-            <div class="col-3 col-md-3">
-                <div class="card dashboard-stat-card h-100 border-0 shadow-sm">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div>
-                            <div id="dashboardNewAccounts" class="dashboard-stat-value">{{ total_users }}</div>
-                            <div class="dashboard-stat-label">New Accounts</div>
-                            <div class="dashboard-stat-period">Last 7 days</div>
+        <div class="container-fluid p-0">
+            <!-- Metrics Cards - Single Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-2 d-none d-md-block">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">New Accounts</div>
+                            <div class="h4 mb-0 fw-bold">{{ total_users }}</div>
+                            <div class="text-muted small">Last 7 days</div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <!-- Right Column: Stats -->
-            <div class="col-3 col-md-3">
-                <div class="card dashboard-stat-card h-100 border-0 shadow-sm">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div>
-                            <div id="dashboardComputerGames" class="dashboard-stat-value">{{ active_players }}</div>
-                            <div class="dashboard-stat-label">Games vs Computer</div>
-                            <div class="dashboard-stat-period">Last 7 days</div>
+                <div class="col-2 d-none d-md-block">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Games vs Computer</div>
+                            <div class="h4 mb-0 fw-bold">{{ active_players }}</div>
+                            <div class="text-muted small">Last 7 days</div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="col-3 col-md-3">
-                <div class="card dashboard-stat-card h-100 border-0 shadow-sm">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div>
-                            <div id="dashboardMultiplayerGames" class="dashboard-stat-value">{{ games_today }}</div>
-                            <div class="dashboard-stat-label">Multiplayer Games</div>
-                            <div class="dashboard-stat-period">Last 7 days</div>
+                <div class="col-2 d-none d-md-block">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Multiplayer Games</div>
+                            <div class="h4 mb-0 fw-bold">{{ games_today }}</div>
+                            <div class="text-muted small">Last 7 days</div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="col-3 col-md-3">
-                <div class="card dashboard-stat-card h-100 border-0 shadow-sm">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div>
-                            <div id="dashboardCompletedTournaments" class="dashboard-stat-value">{{ completed_tournaments }}</div>
-                            <div class="dashboard-stat-label">Completed Tournaments</div>
-                            <div class="dashboard-stat-period">Last 7 days</div>
+                <div class="col-2 d-none d-md-block">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Completed Tournaments</div>
+                            <div class="h4 mb-0 fw-bold">{{ completed_tournaments }}</div>
+                            <div class="text-muted small">Last 7 days</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-2 d-none d-md-block">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Online Now</div>
+                            <div class="h4 mb-0 fw-bold">{{ online_users }}</div>
+                            <div class="text-muted small">Last 5 min</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-2 d-none d-md-block">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Total Visits</div>
+                            <div class="h4 mb-0 fw-bold">{{ total_visits }}</div>
+                            <div class="text-muted small">Last 7 days</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Mobile fallback: 2 columns per row -->
+                <div class="col-6 d-md-none">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">New Accounts</div>
+                            <div class="h4 mb-0 fw-bold">{{ total_users }}</div>
+                            <div class="text-muted small">Last 7 days</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 d-md-none">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Games vs Computer</div>
+                            <div class="h4 mb-0 fw-bold">{{ active_players }}</div>
+                            <div class="text-muted small">Last 7 days</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 d-md-none">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Multiplayer Games</div>
+                            <div class="h4 mb-0 fw-bold">{{ games_today }}</div>
+                            <div class="text-muted small">Last 7 days</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 d-md-none">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Completed Tournaments</div>
+                            <div class="h4 mb-0 fw-bold">{{ completed_tournaments }}</div>
+                            <div class="text-muted small">Last 7 days</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 d-md-none">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Online Now</div>
+                            <div class="h4 mb-0 fw-bold">{{ online_users }}</div>
+                            <div class="text-muted small">Last 5 min</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 d-md-none">
+                    <div class="card border-0 shadow-sm h-100 bg-white">
+                        <div class="card-body text-center py-3">
+                            <div class="text-muted small text-uppercase tracking-wide mb-1">Total Visits</div>
+                            <div class="h4 mb-0 fw-bold">{{ total_visits }}</div>
+                            <div class="text-muted small">Last 7 days</div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="mb-0">Upcoming Tournaments</h5>
-            <span class="small text-muted">Scheduled in the next 7 days</span>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 dashboard-tournaments-table">
-                <thead>
-                    <tr>
-                        <th>Tournament</th>
-                        <th>Category</th>
-                        <th>Start</th>
-                        <th>Venue</th>
-                        <th>Players</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="dashboardUpcomingTournaments">
-                    {% for tournament in upcoming_tournaments %}
-                    <tr>
-                        <td>
-                            <strong>{{ tournament.name }}</strong>
-                            {% if tournament.is_featured %}
-                                <i class="fas fa-star text-warning ms-1" title="Featured"></i>
-                            {% endif %}
-                        </td>
-                        <td>{{ tournament.get_category_display|title }}</td>
-                        <td class="text-nowrap">{{ tournament.start_date|date:"M d, Y H:i" }}</td>
-                        <td>{{ tournament.venue }}</td>
-                        <td class="text-nowrap">
-                            {{ tournament.current_players }}/{{ tournament.max_players }}
-                            {% if tournament.available_slots > 0 %}
-                                <small class="text-muted">({{ tournament.available_slots }} slots)</small>
-                            {% else %}
-                                <small class="text-success">(Full)</small>
-                            {% endif %}
-                        </td>
-                        <td><span class="badge bg-primary">{{ tournament.status|title }}</span></td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            <i class="fas fa-trophy fa-lg mb-2 d-block"></i>
-                            No tournaments are scheduled in the next 7 days.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <!-- Recent Visitors -->
+        <div class="container-fluid p-0">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Recent Visitors</h5>
+                <span class="small text-muted">Last 50 unique visitors</span>
+            </div>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Last Path</th>
+                                    <th>Last Visit</th>
+                                    <th>IP Address</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for visit in recent_visits %}
+                                <tr>
+                                    <td>
+                                        {% if visit.user %}
+                                            <strong>{{ visit.user.username }}</strong>
+                                        {% else %}
+                                            <span class="text-muted">Guest ({{ visit.session_key|slice:":16" }}...)</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted">{{ visit.path }}</td>
+                                    <td>{{ visit.visited_at|date:"M d, H:i" }}</td>
+                                    <td class="text-muted font-monospace">{{ visit.ip_address|default:"—" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No visits recorded yet</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
 
     </div>
@@ -349,148 +408,129 @@
 
     <!-- Messages Section -->
     <div id="section-messages" class="content-section" style="display: none;">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="section-title mb-0">SMS Messages</h2>
-        </div>
+        <h2 class="section-title mb-3">SMS Messages</h3>
         
-        <div class="row">
-            <!-- Left Column: Player Selection -->
-            <div class="col-md-5 mb-4">
-                <div class="card h-100">
-                    <div class="card-header bg-white">
-                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>Select Recipients</h5>
+        <div class="row g-3">
+            <!-- Left: Recipients -->
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header py-2">
+                        <h6 class="mb-0"><i class="fas fa-users me-1"></i>Recipients <span class="badge bg-primary" id="selectedPlayersCount">0</span></h6>
                     </div>
-                    <div class="card-body">
-                        <!-- Player Search -->
-                        <div class="mb-3">
-                            <label for="messagePlayerSearch" class="form-label">Search Players</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="messagePlayerSearch" placeholder="Search by name, phone, or email...">
-                                <button class="btn btn-outline-secondary" type="button" onclick="searchPaginatedPlayers()">
-                                    <i class="fas fa-search"></i>
-                                </button>
-                                <button class="btn btn-outline-secondary" type="button" onclick="clearPlayerSearch()">
-                                    <i class="fas fa-times"></i>
-                                </button>
+                    <div class="card-body p-2">
+                        <!-- Quick Select -->
+                        <div class="mb-2">
+                            <div class="btn-group w-100 btn-group-sm">
+                                <button class="btn btn-outline-primary" onclick="selectAllUsers()">All</button>
+                                <button class="btn btn-outline-secondary" onclick="selectAllActivePlayers()">Active</button>
+                                <button class="btn btn-outline-secondary" onclick="selectAllPlayerPlus()">Player+</button>
                             </div>
-                            <div class="form-text">Search by name, phone number, or email address</div>
                         </div>
-
-                        <!-- Paginated Player List -->
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label mb-0">All Active Players</label>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="checkbox" id="selectAllOnPage" onchange="toggleSelectAllOnPage()">
-                                    <label class="form-check-label small" for="selectAllOnPage">Select All on Page</label>
-                                </div>
+                        <!-- Tournament -->
+                        <div class="mb-2">
+                            <div class="input-group input-group-sm">
+                                <select class="form-select" id="smsTournamentSelect" onchange="onSmsTournamentChange()">
+                                    <option value="">Tournament...</option>
+                                </select>
+                                <button class="btn btn-outline-primary" onclick="loadTournamentPlayers()">+</button>
                             </div>
-                            <div class="list-group" id="paginatedPlayerList" style="max-height: 400px; overflow-y: auto;">
-                                <div class="text-center text-muted py-3">
-                                    <p class="small mb-0">Loading players...</p>
-                                </div>
-                            </div>
-                            <!-- Pagination Controls -->
-                            <nav class="mt-2">
-                                <ul class="pagination pagination-sm justify-content-center mb-0" id="playerPagination">
-                                    <!-- Pagination will be populated here -->
-                                </ul>
-                            </nav>
+                            <small id="smsTournamentInfo" class="text-muted">Select tournament for placeholders</small>
                         </div>
-
+                        <!-- Search -->
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm" id="messagePlayerSearch" placeholder="Search...">
+                        </div>
+                        <!-- Select All -->
+                        <div class="mb-2">
+                            <button class="btn btn-sm btn-link p-0" onclick="selectAllDatabasePlayers()">Select All (DB)</button>
+                        </div>
+                        <!-- Player Table with Infinite Scroll -->
+                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;" id="playerScrollContainer">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead class="sticky-top bg-light">
+                                    <tr>
+                                        <th class="pt-1 pb-1"><input type="checkbox" id="selectAllOnPage" onchange="toggleSelectAllOnPage()"></th>
+                                        <th class="pt-1 pb-1">Name</th>
+                                        <th class="pt-1 pb-1">Phone</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="paginatedPlayerList">
+                                    <tr><td colspan="3" class="text-center text-muted py-2">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="playerLoadingIndicator" class="text-center text-muted py-1" style="display: none;">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Column: Message Composition -->
-            <div class="col-md-7 mb-4">
-                <div class="card h-100">
-                    <div class="card-header bg-white">
-                        <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Compose Message</h5>
+            <!-- Right: Compose -->
+            <div class="col-md-7">
+                <div class="card">
+                    <div class="card-header py-2">
+                        <h6 class="mb-0"><i class="fas fa-edit me-1"></i>Compose</h6>
                     </div>
-                    <div class="card-body">
-                        <!-- Message Type Selection -->
-                        <div class="mb-3">
-                            <label class="form-label">Message Type</label>
-                            <div class="btn-group w-100" role="group">
+                    <div class="card-body p-2">
+                        <!-- Type -->
+                        <div class="mb-2">
+                            <div class="btn-group btn-group-sm">
                                 <input type="radio" class="btn-check" name="messageType" id="broadcastType" value="broadcast" checked onchange="toggleMessageType()">
-                                <label class="btn btn-outline-primary" for="broadcastType">
-                                    <i class="fas fa-bullhorn me-1"></i>Broadcast
-                                </label>
+                                <label class="btn btn-outline-primary" for="broadcastType">Broadcast</label>
                                 <input type="radio" class="btn-check" name="messageType" id="personalizedType" value="personalized" onchange="toggleMessageType()">
-                                <label class="btn btn-outline-primary" for="personalizedType">
-                                    <i class="fas fa-user me-1"></i>Personalized
-                                </label>
+                                <label class="btn btn-outline-primary" for="personalizedType">Personalized</label>
                             </div>
                         </div>
-
-                        <!-- Message Template (for personalized) -->
-                        <div id="personalizedTemplateSection" class="mb-3" style="display: none;">
-                            <label for="messageTemplate" class="form-label">Message Template</label>
-                            <select class="form-select" id="messageTemplate" onchange="loadTemplate()">
-                                <option value="">Select a template...</option>
+                        <!-- Template -->
+                        <div id="personalizedTemplateSection" class="mb-2" style="display: none;">
+                            <select class="form-select form-select-sm" id="messageTemplate" onchange="loadTemplate()">
+                                <option value="">Template...</option>
                                 <option value="tournament_reminder">Tournament Reminder</option>
                                 <option value="payment_reminder">Payment Reminder</option>
-                                <option value="welcome">Welcome Message</option>
-                                <option value="custom">Custom Template</option>
+                                <option value="welcome">Welcome</option>
                             </select>
-                            <div class="form-text">
-                                Available placeholders: {name}, {phone}, {tournament}, {date}, {venue}
+                        </div>
+                        <!-- Message -->
+                        <div class="mb-2">
+                            <textarea class="form-control form-control-sm" id="messageContent" rows="4" placeholder="Message..." oninput="updateCharacterCount()"></textarea>
+                            <div class="d-flex justify-content-between mt-1">
+                                <small><span id="charCount">0</span>/160 <span id="segmentCount" class="badge bg-info">1</span></small>
                             </div>
                         </div>
-
-                        <!-- Message Content -->
-                        <div class="mb-3">
-                            <label for="messageContent" class="form-label">Message Content</label>
-                            <textarea class="form-control" id="messageContent" rows="6" placeholder="Type your message here..." oninput="updateCharacterCount()"></textarea>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <div>
-                                    <span class="small text-muted">Characters: </span>
-                                    <span id="charCount" class="fw-bold">0</span>
-                                    <span class="small text-muted"> / 160 (SMS)</span>
-                                </div>
-                                <div>
-                                    <span class="badge bg-info" id="segmentCount">1 segment</span>
-                                </div>
+                        <!-- Preview -->
+                        <div class="mb-2">
+                            <div class="bg-light p-2 rounded">
+                                <small id="messagePreview" class="text-muted">Preview...</small>
                             </div>
                         </div>
-
-                        <!-- Message Preview -->
-                        <div class="mb-3">
-                            <label class="form-label">Preview</label>
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <div id="messagePreview" class="text-muted">
-                                        <em>Your message preview will appear here...</em>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Send Button -->
-                        <div class="d-grid">
-                            <button class="btn btn-primary btn-lg" id="sendMessageBtn" disabled>
-                                <i class="fas fa-paper-plane me-2"></i>Send Message
-                            </button>
-                        </div>
+                        <!-- Send -->
+                        <button class="btn btn-primary w-100" id="sendMessageBtn" disabled>
+                            <i class="fas fa-paper-plane me-1"></i>Send
+                        </button>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Selected Players List -->
-        <div class="card mt-4">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Selected Players <span class="badge bg-primary" id="selectedPlayersCount">0</span></h5>
-                <button class="btn btn-sm btn-outline-danger" onclick="clearAllRecipients()">
-                    <i class="fas fa-times me-1"></i>Clear All
-                </button>
-            </div>
-            <div class="card-body p-0">
-                <div class="list-group" id="selectedPlayersList" style="max-height: 400px; overflow-y: auto;">
-                    <div class="text-center text-muted py-4">
-                        <i class="fas fa-user-plus fa-2x mb-2"></i>
-                        <p class="small mb-0">No players selected</p>
+                <!-- Selected Players - Compact Table -->
+                <div class="card mt-2">
+                    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">Selected <span class="badge bg-primary" id="selectedPlayersCount">0</span></h6>
+                        <button class="btn btn-sm btn-link text-danger p-0" onclick="clearAllRecipients()">Clear</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead class="sticky-top bg-light">
+                                    <tr>
+                                        <th class="pt-1 pb-1">Name</th>
+                                        <th class="pt-1 pb-1">Phone</th>
+                                        <th class="pt-1 pb-1 text-end"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="selectedPlayersList">
+                                    <tr><td colspan="3" class="text-center text-muted py-2">No players selected</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -524,48 +564,59 @@
         </div>
 
         <!-- Players Table -->
-        <div class="row mb-3">
-            <div class="col-12">
-                <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <button class="btn btn-sm btn-primary" onclick="showAddPlayerModal()">
-                            Add Player
-                        </button>
-                        <button class="btn btn-sm btn-danger" onclick="bulkDeletePlayers()" id="bulkDeleteBtn" style="display: none;">
-                            <i class="fas fa-trash me-1"></i>Delete Selected (<span id="selectedCount">0</span>)
-                        </button>
-                        <input type="text" class="form-control form-control-sm flex-grow-1" id="playerSearch" placeholder="Search players..." style="max-width: 250px;">
-                        <button class="btn btn-sm btn-outline-primary" onclick="loadPlayers()">
-                            Refresh
-                        </button>
+        <div class="card players-card border-0 shadow-sm">
+            <div class="card-header players-card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="mb-0 fw-semibold"><i class="fas fa-users me-2 text-primary"></i>Players</h5>
+                    <span class="badge rounded-pill text-bg-light border" id="playersVisibleCount">0</span>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="input-group input-group-sm players-search">
+                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control" id="playerSearch" placeholder="Search players...">
                     </div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="loadPlayers()" title="Refresh players">
+                        <i class="fas fa-rotate"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="bulkDeletePlayers()" id="bulkDeleteBtn" style="display: none;">
+                        <i class="fas fa-trash me-1"></i>Delete selected (<span id="selectedCount">0</span>)
+                    </button>
+                    <button class="btn btn-sm btn-primary" onclick="showAddPlayerModal()">
+                        <i class="fas fa-user-plus me-1"></i>Add player
+                    </button>
                 </div>
             </div>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover" id="playersTable">
-                <thead>
-                    <tr>
-                        <th style="width: 40px;">
-                            <input class="form-check-input" type="checkbox" id="selectAllPlayers" onchange="toggleSelectAllPlayers()">
-                        </th>
-                        <th style="cursor: pointer;" onclick="sortPlayers('name')">Name <i class="fas fa-sort text-muted"></i></th>
-                        <th style="cursor: pointer;" onclick="sortPlayers('games_played')">Games Played <i class="fas fa-sort text-muted"></i></th>
-                        <th style="cursor: pointer;" onclick="sortPlayers('wins')">Wins <i class="fas fa-sort text-muted"></i></th>
-                        <th style="cursor: pointer;" onclick="sortPlayers('losses')">Losses <i class="fas fa-sort text-muted"></i></th>
-                        <th style="cursor: pointer;" onclick="sortPlayers('win_rate')">Win Rate <i class="fas fa-sort text-muted"></i></th>
-                        <th style="cursor: pointer;" onclick="sortPlayers('rating')">Rating <i class="fas fa-sort text-muted"></i></th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="playersTableBody">
-                    <tr>
-                        <td colspan="8" class="text-center py-4">
-                            <p class="text-muted">Loading players...</p>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="players-table-scroll" id="playersTableScroll">
+                <table class="table table-hover align-middle mb-0" id="playersTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 44px;">
+                                <input class="form-check-input" type="checkbox" id="selectAllPlayers" onchange="toggleSelectAllPlayers()">
+                            </th>
+                            <th style="cursor: pointer;" onclick="sortPlayers('name')">Name <i class="fas fa-sort text-muted"></i></th>
+                            <th style="cursor: pointer; text-align: center;" onclick="sortPlayers('games_played')">Games played <i class="fas fa-sort text-muted"></i></th>
+                            <th style="cursor: pointer; text-align: center;" onclick="sortPlayers('wins')">Wins <i class="fas fa-sort text-muted"></i></th>
+                            <th style="cursor: pointer; text-align: center;" onclick="sortPlayers('losses')">Losses <i class="fas fa-sort text-muted"></i></th>
+                            <th style="cursor: pointer;" onclick="sortPlayers('win_rate')">Win rate <i class="fas fa-sort text-muted"></i></th>
+                            <th style="cursor: pointer; text-align: center;" onclick="sortPlayers('rating')">Rating <i class="fas fa-sort text-muted"></i></th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="playersTableBody">
+                        <tr>
+                            <td colspan="8" class="text-center py-4">
+                                <p class="text-muted mb-0">Loading players...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div id="playersScrollSentinel" class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary players-load-more" role="status" style="display: none;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted small mb-0 players-load-more" id="playersEndNote" style="display: none;">All players loaded</p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1387,9 +1438,10 @@
                 loadVideos();
             }
 
-            // Load paginated players when messages section is accessed
+            // Load paginated players and tournaments when messages section is accessed
             if (sectionName === 'messages') {
                 loadPaginatedPlayers(1, '');
+                loadSmsTournaments();
             }
 
             // Close sidebar on mobile after selection
@@ -2106,6 +2158,12 @@
     let playersData = [];
     let selectedPlayerIds = new Set();
 
+    function escapeHtml(value) {
+        const element = document.createElement('span');
+        element.textContent = value ?? '';
+        return element.innerHTML;
+    }
+
     async function loadPlayers() {
         const tableBody = document.getElementById('playersTableBody');
         try {
@@ -2138,79 +2196,157 @@
         refreshDashboard();
     }
 
-    // Render players table
-    function escapeHtml(value) {
-        const element = document.createElement('span');
-        element.textContent = value;
-        return element.innerHTML;
+    // Render players table (paginated on scroll)
+    const PLAYERS_PAGE_SIZE = 50;
+    let playersRendered = 0;
+    let playerSearchTerm = '';
+    let playersScrollObserver = null;
+
+    function getVisiblePlayers() {
+        if (!playerSearchTerm) return playersData;
+        const term = playerSearchTerm.toLowerCase();
+        return playersData.filter(player =>
+            player.username.toLowerCase().includes(term) ||
+            (player.first_name && player.first_name.toLowerCase().includes(term)) ||
+            (player.last_name && player.last_name.toLowerCase().includes(term)) ||
+            (player.email && player.email.toLowerCase().includes(term))
+        );
+    }
+
+    function playerAvatarColor(name) {
+        const palette = ['#0d6efd', '#198754', '#fd7e14', '#6f42c1', '#d63384', '#20c997', '#dc3545', '#0dcaf0'];
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+        return palette[hash % palette.length];
+    }
+
+    function playerInitials(player) {
+        const first = (player.first_name || '').trim();
+        const last = (player.last_name || '').trim();
+        if (first && last) return (first[0] + last[0]).toUpperCase();
+        return (player.username || '?').slice(0, 2).toUpperCase();
+    }
+
+    function playerDisplayName(player) {
+        const full = `${player.first_name || ''} ${player.last_name || ''}`.trim();
+        return full || player.username;
+    }
+
+    function playerRowHtml(player) {
+        const winRate = player.games_played > 0
+            ? (player.wins / player.games_played) * 100
+            : 0;
+        const displayName = escapeHtml(playerDisplayName(player));
+        const username = escapeHtml(player.username);
+        const isSelected = selectedPlayerIds.has(player.id);
+        const initials = escapeHtml(playerInitials(player));
+        const avatarColor = playerAvatarColor(playerDisplayName(player));
+        const rateClass = winRate >= 60 ? 'bg-success' : winRate >= 40 ? 'bg-warning' : 'bg-danger';
+
+        return `
+            <tr>
+                <td>
+                    <input class="form-check-input player-checkbox" type="checkbox"
+                           value="${player.id}"
+                           ${isSelected ? 'checked' : ''}
+                           onchange="togglePlayerSelection(${player.id}, this.checked)">
+                </td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="players-avatar" style="background: ${avatarColor};">${initials}</div>
+                        <div class="player-info">
+                            <div class="fw-semibold text-nowrap">${displayName}</div>
+                            <small class="text-muted">@${username}</small>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-center">${player.games_played}</td>
+                <td class="text-center"><span class="players-stat players-stat-win">${player.wins}</span></td>
+                <td class="text-center"><span class="players-stat players-stat-loss">${player.losses}</span></td>
+                <td style="min-width: 110px;">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="players-winrate-track flex-grow-1">
+                            <div class="players-winrate-fill ${rateClass}" style="width: ${Math.min(winRate, 100).toFixed(1)}%"></div>
+                        </div>
+                        <span class="players-winrate-value">${winRate.toFixed(1)}%</span>
+                    </div>
+                </td>
+                <td class="text-center"><span class="players-rating">${player.rating}</span></td>
+                <td class="text-end">
+                    <div class="btn-group btn-group-sm players-actions">
+                        <button class="btn btn-outline-primary" onclick="viewPlayerDetails(${player.id})" title="View details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="editPlayer(${player.id})" title="Edit player">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <button class="btn btn-outline-danger" onclick="deletePlayer(${player.id})" title="Delete player">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
     }
 
     function renderPlayersTable() {
         const tableBody = document.getElementById('playersTableBody');
-        
-        if (playersData.length === 0) {
+        const visible = getVisiblePlayers();
+        playersRendered = Math.min(PLAYERS_PAGE_SIZE, visible.length);
+
+        document.getElementById('playersVisibleCount').textContent = visible.length;
+
+        if (visible.length === 0) {
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="8" class="text-center py-4">
                         <i class="fas fa-users-slash fa-2x text-muted mb-2"></i>
-                        <p class="text-muted">No players found</p>
+                        <p class="text-muted mb-0">${playerSearchTerm ? 'No players match your search' : 'No players found'}</p>
                     </td>
                 </tr>
             `;
+            updatePlayersScrollState();
+            updateSelectedPlayersCount();
             return;
         }
 
-        tableBody.innerHTML = playersData.map(player => {
-            const winRate = player.games_played > 0
-                ? ((player.wins / player.games_played) * 100).toFixed(1)
-                : '0.0';
-
-            const displayName = player.first_name && player.last_name
-                ? `${escapeHtml(player.first_name)} ${escapeHtml(player.last_name)}`
-                : escapeHtml(player.username);
-
-            const isSelected = selectedPlayerIds.has(player.id);
-
-            return `
-                <tr>
-                    <td>
-                        <input class="form-check-input player-checkbox" type="checkbox" 
-                               id="player_${player.id}" 
-                               value="${player.id}"
-                               ${isSelected ? 'checked' : ''}
-                               onchange="togglePlayerSelection(${player.id}, this.checked)">
-                    </td>
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <div class="profile-icon me-2" style="width: 35px; height: 35px; font-size: 0.9rem;">
-                                <i class="fas fa-user"></i>
-                            </div>
-                            <strong>${displayName}</strong>
-                        </div>
-                    </td>
-                    <td>${player.games_played}</td>
-                    <td><span class="text-success">${player.wins}</span></td>
-                    <td><span class="text-danger">${player.losses}</span></td>
-                    <td>${winRate}%</td>
-                    <td><strong>${player.rating}</strong></td>
-                    <td>
-                        <div class="btn-group btn-group-sm">
-                            <button class="btn btn-outline-primary" onclick="viewPlayerDetails(${player.id})">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            <button class="btn btn-outline-secondary" onclick="editPlayer(${player.id})">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button class="btn btn-outline-danger" onclick="deletePlayer(${player.id})">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }).join('');
-        
+        tableBody.innerHTML = visible.slice(0, playersRendered).map(playerRowHtml).join('');
+        updatePlayersScrollState();
         updateSelectedPlayersCount();
+    }
+
+    function loadMorePlayers() {
+        const visible = getVisiblePlayers();
+        if (playersRendered >= visible.length) return;
+
+        const next = Math.min(playersRendered + PLAYERS_PAGE_SIZE, visible.length);
+        const tableBody = document.getElementById('playersTableBody');
+        const spinner = document.querySelector('#playersScrollSentinel .spinner-border');
+        if (spinner) spinner.style.display = 'inline-block';
+
+        // Defer to next frame so the spinner paints before the DOM update
+        requestAnimationFrame(() => {
+            tableBody.insertAdjacentHTML('beforeend', visible.slice(playersRendered, next).map(playerRowHtml).join(''));
+            playersRendered = next;
+            if (spinner) spinner.style.display = 'none';
+            updatePlayersScrollState();
+            updateSelectedPlayersCount();
+        });
+    }
+
+    function updatePlayersScrollState() {
+        const visible = getVisiblePlayers();
+        const allLoaded = playersRendered >= visible.length;
+        const sentinel = document.getElementById('playersScrollSentinel');
+        sentinel.style.display = visible.length > PLAYERS_PAGE_SIZE ? 'block' : 'none';
+        document.getElementById('playersEndNote').style.display = allLoaded && visible.length > PLAYERS_PAGE_SIZE ? 'block' : 'none';
+
+        if (!playersScrollObserver) {
+            playersScrollObserver = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting) loadMorePlayers();
+            }, { root: document.getElementById('playersTableScroll'), rootMargin: '120px' });
+            playersScrollObserver.observe(sentinel);
+        }
     }
 
     // Toggle player selection
@@ -2223,20 +2359,19 @@
         updateSelectedPlayersCount();
     }
 
-    // Toggle select all players
+    // Toggle select all players (applies to every player matching the current filter)
     function toggleSelectAllPlayers() {
         const selectAllCheckbox = document.getElementById('selectAllPlayers');
-        const checkboxes = document.querySelectorAll('.player-checkbox');
-        
-        checkboxes.forEach(checkbox => {
-            const playerId = parseInt(checkbox.value);
-            if (selectAllCheckbox.checked) {
-                selectedPlayerIds.add(playerId);
-                checkbox.checked = true;
-            } else {
-                selectedPlayerIds.delete(playerId);
-                checkbox.checked = false;
-            }
+        const visible = getVisiblePlayers();
+
+        if (selectAllCheckbox.checked) {
+            visible.forEach(player => selectedPlayerIds.add(player.id));
+        } else {
+            visible.forEach(player => selectedPlayerIds.delete(player.id));
+        }
+        // Reflect selection on rendered rows only; unloaded rows render checked on scroll
+        document.querySelectorAll('.player-checkbox').forEach(checkbox => {
+            checkbox.checked = selectedPlayerIds.has(parseInt(checkbox.value));
         });
         updateSelectedPlayersCount();
     }
@@ -2247,19 +2382,15 @@
         const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
         const selectedCountSpan = document.getElementById('selectedCount');
         const selectAllCheckbox = document.getElementById('selectAllPlayers');
-        
+
         selectedCountSpan.textContent = count;
-        
-        if (count > 0) {
-            bulkDeleteBtn.style.display = 'inline-block';
-        } else {
-            bulkDeleteBtn.style.display = 'none';
-        }
-        
-        // Update select all checkbox state
-        const allCheckboxes = document.querySelectorAll('.player-checkbox');
-        const allChecked = allCheckboxes.length > 0 && Array.from(allCheckboxes).every(cb => selectedPlayerIds.has(parseInt(cb.value)));
-        selectAllCheckbox.checked = allChecked;
+        bulkDeleteBtn.style.display = count > 0 ? 'inline-block' : 'none';
+
+        // Reflect "all filtered players selected" state on the header checkbox
+        const visible = getVisiblePlayers();
+        const allSelected = visible.length > 0 && visible.every(player => selectedPlayerIds.has(player.id));
+        selectAllCheckbox.checked = allSelected;
+        selectAllCheckbox.indeterminate = !allSelected && visible.some(player => selectedPlayerIds.has(player.id));
     }
 
     // Helper function to get CSRF token
@@ -2383,30 +2514,8 @@
 
     // Search players
     document.getElementById('playerSearch')?.addEventListener('input', function(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const filteredPlayers = (playersData || []).filter(player =>
-            player.username.toLowerCase().includes(searchTerm) ||
-            (player.first_name && player.first_name.toLowerCase().includes(searchTerm)) ||
-            (player.last_name && player.last_name.toLowerCase().includes(searchTerm))
-        );
-
-        const tableBody = document.getElementById('playersTableBody');
-        if (filteredPlayers.length === 0) {
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="7" class="text-center py-4">
-                        <i class="fas fa-search fa-2x text-muted mb-2"></i>
-                        <p class="text-muted">No players match your search</p>
-                    </td>
-                </tr>
-            `;
-        } else {
-            // Temporarily replace playersData for rendering
-            const originalData = playersData;
-            playersData = filteredPlayers;
-            renderPlayersTable();
-            playersData = originalData;
-        }
+        playerSearchTerm = e.target.value.trim();
+        renderPlayersTable();
     });
 
     // View player details
@@ -2421,17 +2530,17 @@
                 ? ((player.wins / player.games_played) * 100).toFixed(1)
                 : '0.0';
 
-            const details = '<strong>Name:</strong> ' + displayName + '<br>' +
-                '<strong>Username:</strong> ' + player.username + '<br>' +
-                '<strong>Email:</strong> ' + player.email + '<br>' +
-                '<strong>Rating:</strong> ' + player.rating + '<br>' +
-                '<strong>Games Played:</strong> ' + player.games_played + '<br>' +
+            const details = '<strong>Name:</strong> ' + escapeHtml(displayName) + '<br>' +
+                '<strong>Username:</strong> ' + escapeHtml(player.username) + '<br>' +
+                '<strong>Email:</strong> ' + escapeHtml(player.email) + '<br>' +
+                '<strong>Rating:</strong> ' + escapeHtml(String(player.rating)) + '<br>' +
+                '<strong>Games played:</strong> ' + player.games_played + '<br>' +
                 '<strong>Wins:</strong> ' + player.wins + '<br>' +
                 '<strong>Losses:</strong> ' + player.losses + '<br>' +
-                '<strong>Win Rate:</strong> ' + winRate + '%<br>' +
-                '<strong>Status:</strong> ' + player.status + '<br>' +
-                '<strong>Date Joined:</strong> ' + (player.joined || 'N/A') + '<br>' +
-                '<strong>Tournaments Participated:</strong> ' + (player.tournaments_count || 0);
+                '<strong>Win rate:</strong> ' + winRate + '%<br>' +
+                '<strong>Status:</strong> ' + escapeHtml(player.status) + '<br>' +
+                '<strong>Date joined:</strong> ' + escapeHtml(player.joined || 'N/A') + '<br>' +
+                '<strong>Tournaments participated:</strong> ' + (player.tournaments_count || 0);
             showTTSAAdminInfo('Player Details', details);
         }
     }
@@ -2451,12 +2560,34 @@
             document.getElementById('editIdNumber').value = player.id_number || '';
             document.getElementById('editFirstName').value = player.first_name || '';
             document.getElementById('editLastName').value = player.last_name || '';
-            
+
+            document.getElementById('editPlayerModalSubtitle').textContent =
+                `Update details for @${player.username}`;
+
+            // Reset password field
+            const editPassword = document.getElementById('editPassword');
+            editPassword.value = '';
+            editPassword.type = 'password';
+            document.getElementById('editPasswordEyeIcon').className = 'fas fa-eye';
+
             // Show the edit modal
             const modal = new bootstrap.Modal(document.getElementById('editPlayerModal'));
             modal.show();
         } else {
             showTTSAAdminToast('Player not found', 'error');
+        }
+    }
+
+    // Toggle edit player password visibility
+    function toggleEditPasswordVisibility() {
+        const input = document.getElementById('editPassword');
+        const icon = document.getElementById('editPasswordEyeIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'fas fa-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'fas fa-eye';
         }
     }
 
@@ -2549,8 +2680,27 @@
 
     // Show add player modal (for player registration)
     function showAddPlayerModal() {
+        const form = document.getElementById('addPlayerForm');
+        form.reset();
+        document.getElementById('addPlayerAlertContainer').innerHTML = '';
+        const passwordInput = document.getElementById('password');
+        passwordInput.type = 'password';
+        document.getElementById('addPasswordEyeIcon').className = 'fas fa-eye';
         const modal = new bootstrap.Modal(document.getElementById('addPlayerModal'));
         modal.show();
+    }
+
+    // Toggle add player password visibility
+    function toggleAddPasswordVisibility() {
+        const input = document.getElementById('password');
+        const icon = document.getElementById('addPasswordEyeIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'fas fa-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'fas fa-eye';
+        }
     }
 
     // Create new player via admin dashboard
@@ -5525,108 +5675,86 @@ const messageTemplates = {
     custom: ""
 };
 
-// Load paginated players
-async function loadPaginatedPlayers(page = 1, search = '') {
-    smsCurrentPage = page;
-    currentSearch = search;
+// Load paginated players - infinite scroll version
+let smsPlayersPage = 1;
+let smsPlayersLoading = false;
+let smsPlayersHasMore = true;
+let smsPlayersSearch = '';
+
+async function loadPaginatedPlayers(append = false) {
+    if (smsPlayersLoading) return;
+    if (!append) {
+        smsPlayersPage = 1;
+        smsPlayersHasMore = true;
+        smsPlayersSearch = document.getElementById('messagePlayerSearch').value.trim();
+    }
+    if (!smsPlayersHasMore) return;
+    
+    smsPlayersLoading = true;
+    const loading = document.getElementById('playerLoadingIndicator');
+    if (loading) loading.style.display = 'block';
     
     const playerList = document.getElementById('paginatedPlayerList');
-    const pagination = document.getElementById('playerPagination');
     const selectAllCheckbox = document.getElementById('selectAllOnPage');
     
     try {
-        const url = `/ttsa-admin/api/sms/players/?page=${page}&per_page=${perPage}&search=${encodeURIComponent(search)}`;
+        const url = `/ttsa-admin/api/sms/players/?page=${smsPlayersPage}&per_page=50&search=${encodeURIComponent(smsPlayersSearch)}`;
         const response = await fetch(url);
         const data = await response.json();
         
-        if (data.success) {
-            // Render player list with checkboxes
-            playerList.innerHTML = data.players.map(player => {
+        if (data.success && data.players.length > 0) {
+            if (!append) playerList.innerHTML = '';
+            
+            // Render player rows
+            const rows = data.players.map(player => {
                 const isSelected = selectedRecipients.some(r => r.id === player.id);
                 const displayName = `${player.first_name} ${player.last_name}`.trim() || player.username;
-                const phoneDisplay = player.phone_number || 'No phone';
-                const activeBadge = player.is_active ? '<span class="badge bg-success ms-2">Active</span>' : '<span class="badge bg-secondary ms-2">Inactive</span>';
+                const phoneDisplay = player.phone_number || '—';
                 
                 return `
-                    <div class="list-group-item d-flex justify-content-between align-items-center ${isSelected ? 'list-group-item-success' : ''}">
-                        <div class="d-flex align-items-center">
-                            <input class="form-check-input me-3" type="checkbox" 
-                                   id="player_${player.id}" 
-                                   ${isSelected ? 'checked' : ''} 
-                                   onchange="toggleRecipientById(${player.id}, this.checked)">
-                            <div>
-                                <div class="fw-semibold">${escapeHtml(displayName)} ${activeBadge}</div>
-                                <div class="small text-muted">
-                                    ${escapeHtml(player.username)} • ${escapeHtml(phoneDisplay)} • Rating: ${player.rating}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <tr>
+                        <td class="pt-1 pb-1"><input class="form-check-input form-check-sm" type="checkbox" 
+                               id="player_${player.id}" 
+                               ${isSelected ? 'checked' : ''} 
+                               onchange="toggleRecipientById(${player.id}, this.checked)"></td>
+                        <td class="pt-1 pb-1">${escapeHtml(displayName)}</td>
+                        <td class="pt-1 pb-1 text-muted">${escapeHtml(phoneDisplay)}</td>
+                    </tr>
                 `;
             }).join('');
             
-            // Update select all checkbox state
-            const allSelectedOnPage = data.players.length > 0 && data.players.every(p => selectedRecipients.some(r => r.id === p.id));
-            selectAllCheckbox.checked = allSelectedOnPage;
-            
-            // Render pagination
-            renderPagination(data.pagination);
-        } else {
-            playerList.innerHTML = '<div class="list-group-item text-muted">No players found</div>';
-            pagination.innerHTML = '';
+            playerList.insertAdjacentHTML('beforeend', rows);
+            smsPlayersHasMore = data.pagination.has_next;
+            if (smsPlayersHasMore) smsPlayersPage++;
+        } else if (!append) {
+            playerList.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-2">No players found</td></tr>';
+            smsPlayersHasMore = false;
+        }
+        
+        // Update select all checkbox state for current page
+        const checkboxes = playerList.querySelectorAll('input[type="checkbox"]');
+        if (checkboxes.length > 0) {
+            const allSelected = Array.from(checkboxes).every(cb => cb.checked);
+            selectAllCheckbox.checked = allSelected;
         }
     } catch (error) {
         console.error('Error loading players:', error);
-        playerList.innerHTML = '<div class="list-group-item text-danger">Error loading players</div>';
-        pagination.innerHTML = '';
+        if (!append) playerList.innerHTML = '<tr><td colspan="3" class="text-danger py-2">Error loading players</td></tr>';
+    } finally {
+        smsPlayersLoading = false;
+        if (loading) loading.style.display = 'none';
     }
 }
 
-// Render pagination controls
-function renderPagination(pagination) {
-    const paginationContainer = document.getElementById('playerPagination');
-    
-    if (pagination.total_pages <= 1) {
-        paginationContainer.innerHTML = '';
-        return;
-    }
-    
-    let html = '';
-    
-    // Previous button
-    html += `<li class="page-item ${!pagination.has_previous ? 'disabled' : ''}">
-        <a class="page-link" href="#" onclick="loadPaginatedPlayers(${pagination.current_page - 1}, '${currentSearch}'); return false;">Previous</a>
-    </li>`;
-    
-    // Page numbers
-    for (let i = 1; i <= pagination.total_pages; i++) {
-        if (i === 1 || i === pagination.total_pages || (i >= smsCurrentPage - 1 && i <= smsCurrentPage + 1)) {
-            html += `<li class="page-item ${i === smsCurrentPage ? 'active' : ''}">
-                <a class="page-link" href="#" onclick="loadPaginatedPlayers(${i}, '${currentSearch}'); return false;">${i}</a>
-            </li>`;
-        } else if (i === smsCurrentPage - 2 || i === smsCurrentPage + 2) {
-            html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
-        }
-    }
-    
-    // Next button
-    html += `<li class="page-item ${!pagination.has_next ? 'disabled' : ''}">
-        <a class="page-link" href="#" onclick="loadPaginatedPlayers(${pagination.current_page + 1}, '${currentSearch}'); return false;">Next</a>
-    </li>`;
-    
-    paginationContainer.innerHTML = html;
-}
-
-// Search paginated players
+// Search players
 async function searchPaginatedPlayers() {
-    const searchQuery = document.getElementById('messagePlayerSearch').value.trim();
-    await loadPaginatedPlayers(1, searchQuery);
+    await loadPaginatedPlayers(false);
 }
 
-// Clear player search
+// Clear search
 async function clearPlayerSearch() {
     document.getElementById('messagePlayerSearch').value = '';
-    await loadPaginatedPlayers(1, '');
+    await loadPaginatedPlayers(false);
 }
 
 // Toggle select all on current page
@@ -5638,6 +5766,36 @@ function toggleSelectAllOnPage() {
         const playerId = parseInt(checkbox.id.replace('player_', ''));
         checkbox.checked = selectAllCheckbox.checked;
         toggleRecipientById(playerId, selectAllCheckbox.checked);
+    });
+}
+
+// Select all players from database (not just current page)
+async function selectAllDatabasePlayers() {
+    try {
+        const response = await fetch('/ttsa-admin/api/sms/quick-select/?type=all');
+        const data = await response.json();
+        if (data.success) {
+            addSmsRecipients(data.players, 'all users');
+            // Reload current page to show selection state
+            await loadPaginatedPlayers(false);
+        } else {
+            showTTSAAdminToast(data.error || 'No users found', 'warning');
+        }
+    } catch (error) {
+        console.error('Error fetching all users:', error);
+        showTTSAAdminToast('Error fetching users', 'error');
+    }
+}
+
+// Infinite scroll handler
+function setupPlayerScroll() {
+    const container = document.getElementById('playerScrollContainer');
+    if (!container) return;
+    
+    container.addEventListener('scroll', function() {
+        if (container.scrollTop + container.clientHeight >= container.scrollHeight - 50) {
+            loadPaginatedPlayers(true);
+        }
     });
 }
 
@@ -5681,37 +5839,32 @@ function toggleRecipient(player) {
     }
     updateSelectedRecipientsList();
     updateSendButton();
-    // Refresh current page to show updated selection state
-    loadPaginatedPlayers(smsCurrentPage, currentSearch);
+    // Reload current page to show selection state
+    loadPaginatedPlayers(false);
 }
 
-// Update selected recipients list
+// Update selected recipients list - compact table format
 function updateSelectedRecipientsList() {
     const listContainer = document.getElementById('selectedPlayersList');
     const countBadge = document.getElementById('selectedPlayersCount');
 
     if (selectedRecipients.length === 0) {
-        listContainer.innerHTML = `
-            <div class="text-center text-muted py-4">
-                <i class="fas fa-user-plus fa-2x mb-2"></i>
-                <p class="small mb-0">No players selected</p>
-            </div>
-        `;
+        listContainer.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-2">No players selected</td></tr>';
         countBadge.textContent = '0';
     } else {
         listContainer.innerHTML = selectedRecipients.map(player => {
             const displayName = `${player.first_name} ${player.last_name}`.trim() || player.username;
-            const phoneDisplay = player.phone_number || 'No phone';
+            const phoneDisplay = player.phone_number || '—';
             return `
-                <div class="list-group-item d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="fw-semibold">${escapeHtml(displayName)}</div>
-                        <div class="small text-muted">${escapeHtml(phoneDisplay)}</div>
-                    </div>
-                    <button class="btn btn-sm btn-outline-danger" onclick="toggleRecipient(${JSON.stringify(player).replace(/"/g, '&quot;')})">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
+                <tr>
+                    <td class="pt-1 pb-1">${escapeHtml(displayName)}</td>
+                    <td class="pt-1 pb-1 text-muted">${escapeHtml(phoneDisplay)}</td>
+                    <td class="pt-1 pb-1 text-end">
+                        <button class="btn btn-sm btn-link text-danger p-0" onclick="toggleRecipientById(${player.id}, false)">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </td>
+                </tr>
             `;
         }).join('');
         countBadge.textContent = selectedRecipients.length;
@@ -5723,7 +5876,7 @@ function clearAllRecipients() {
     selectedRecipients = [];
     updateSelectedRecipientsList();
     updateSendButton();
-    loadPaginatedPlayers(smsCurrentPage, currentSearch);
+    loadPaginatedPlayers(false);
 }
 
 // Select all active players
@@ -5731,18 +5884,8 @@ async function selectAllActivePlayers() {
     try {
         const response = await fetch('/ttsa-admin/api/sms/quick-select/?type=active');
         const data = await response.json();
-        
         if (data.success && data.players.length > 0) {
-            // Add all players to selected recipients
-            data.players.forEach(player => {
-                if (!selectedRecipients.some(r => r.id === player.id)) {
-                    selectedRecipients.push(player);
-                }
-            });
-            updateSelectedRecipientsList();
-            updateSendButton();
-            loadPaginatedPlayers(smsCurrentPage, currentSearch);
-            showTTSAAdminToast(`Added ${data.players.length} active players to recipients`, 'success');
+            addSmsRecipients(data.players, 'active players');
         } else {
             showTTSAAdminToast('No active players found with phone numbers', 'warning');
         }
@@ -5757,24 +5900,119 @@ async function selectAllPlayerPlus() {
     try {
         const response = await fetch('/ttsa-admin/api/sms/quick-select/?type=player_plus');
         const data = await response.json();
-        
         if (data.success && data.players.length > 0) {
-            // Add all players to selected recipients
-            data.players.forEach(player => {
-                if (!selectedRecipients.some(r => r.id === player.id)) {
-                    selectedRecipients.push(player);
-                }
-            });
-            updateSelectedRecipientsList();
-            updateSendButton();
-            loadPaginatedPlayers(smsCurrentPage, currentSearch);
-            showTTSAAdminToast(`Added ${data.players.length} Player Plus members to recipients`, 'success');
+            addSmsRecipients(data.players, 'Player Plus members');
         } else {
             showTTSAAdminToast('No Player Plus members found with phone numbers', 'warning');
         }
     } catch (error) {
         console.error('Error fetching Player Plus members:', error);
         showTTSAAdminToast('Error fetching Player Plus members', 'error');
+    }
+}
+
+// ==================== SMS RECIPIENT HELPERS ====================
+
+let smsTournaments = [];
+let smsTournamentData = null;
+
+// Add recipients deduplicated by id AND phone number
+function addSmsRecipients(players, sourceLabel) {
+    let added = 0;
+    players.forEach(player => {
+        const phone = (player.phone_number || '').replace(/\D/g, '');
+        const exists = selectedRecipients.some(r =>
+            r.id === player.id ||
+            (phone && (r.phone_number || '').replace(/\D/g, '') === phone)
+        );
+        if (!exists) {
+            selectedRecipients.push(player);
+            added++;
+        }
+    });
+    updateSelectedRecipientsList();
+    updateSendButton();
+    loadPaginatedPlayers(false);
+    if (added > 0) {
+        showTTSAAdminToast(`Added ${added} recipient(s)${sourceLabel ? ' from ' + sourceLabel : ''}`, 'success');
+    } else if (players.length > 0) {
+        showTTSAAdminToast('All matching players are already selected', 'warning');
+    }
+    return added;
+}
+
+// Select every user account with a phone number
+async function selectAllUsers() {
+    try {
+        const response = await fetch('/ttsa-admin/api/sms/quick-select/?type=all');
+        const data = await response.json();
+        if (data.success) {
+            addSmsRecipients(data.players, 'all users');
+        } else {
+            showTTSAAdminToast(data.error || 'No users found', 'warning');
+        }
+    } catch (error) {
+        console.error('Error fetching all users:', error);
+        showTTSAAdminToast('Error fetching users', 'error');
+    }
+}
+
+// Load the tournament dropdown (all tournaments, including historical)
+async function loadSmsTournaments() {
+    try {
+        const response = await fetch('/ttsa-admin/api/sms/tournaments/');
+        const data = await response.json();
+        if (!data.success) return;
+        smsTournaments = data.tournaments || [];
+        const select = document.getElementById('smsTournamentSelect');
+        const current = select.value;
+        select.innerHTML = '<option value="">Select a tournament...</option>' +
+            smsTournaments.map(t =>
+                `<option value="${t.id}">${escapeHtml(t.name)} — ${escapeHtml(t.date)}${t.status !== 'completed' ? ' (' + escapeHtml(t.status) + ')' : ''}</option>`
+            ).join('');
+        if (current && smsTournaments.some(t => String(t.id) === current)) {
+            select.value = current;
+            onSmsTournamentChange();
+        }
+    } catch (error) {
+        console.error('Error loading SMS tournaments:', error);
+    }
+}
+
+// Track the selected tournament for placeholders
+function onSmsTournamentChange() {
+    const select = document.getElementById('smsTournamentSelect');
+    const info = document.getElementById('smsTournamentInfo');
+    const t = smsTournaments.find(t => String(t.id) === select.value);
+    smsTournamentData = t ? { id: t.id, name: t.name, date: t.date, venue: t.venue } : null;
+    info.textContent = t
+        ? `Selected: ${t.name} (${t.date}) — fills {tournament}, {date}, {venue}. Click + to add its players.`
+        : 'Pick a tournament to fill {tournament}, {date} and {venue} placeholders, or add its players.';
+    updateMessagePreview();
+}
+
+// Add every player who participated in the selected tournament
+async function loadTournamentPlayers() {
+    const select = document.getElementById('smsTournamentSelect');
+    if (!select.value) {
+        showTTSAAdminToast('Select a tournament first', 'warning');
+        return;
+    }
+    try {
+        const response = await fetch(`/ttsa-admin/api/sms/tournament-players/?tournament_id=${select.value}`);
+        const data = await response.json();
+        if (!data.success) {
+            showTTSAAdminToast(data.error || 'Failed to load tournament players', 'error');
+            return;
+        }
+        const added = addSmsRecipients(data.players, data.tournament ? data.tournament.name : 'tournament');
+        const skipped = data.skipped_no_phone || 0;
+        if (skipped > 0) {
+            showTTSAAdminToast(`${skipped} player(s) had no phone number and were skipped`, 'warning');
+        }
+    } catch (error) {
+        console.error('Error loading tournament players:', error);
+        showTTSAAdminToast('Error loading tournament players', 'error');
     }
 }
 
@@ -5825,15 +6063,22 @@ function updateMessagePreview() {
 
     let previewText = messageContent;
 
-    // For personalized messages, show placeholder replacement example
+    // Replace placeholders with sample values (first selected recipient +
+    // selected tournament context)
+    const sample = selectedRecipients[0] || {};
+    const replacements = {
+        tournament: (sample.tournament || (smsTournamentData && smsTournamentData.name) || 'Summer Championship'),
+        date: (sample.date || (smsTournamentData && smsTournamentData.date) || 'Dec 15, 2026'),
+        venue: (sample.venue || (smsTournamentData && smsTournamentData.venue) || 'Chess Club Hall')
+    };
     if (messageType === 'personalized') {
-        previewText = previewText
-            .replace(/{name}/g, '<strong>John Doe</strong>')
-            .replace(/{phone}/g, '<strong>+254700123456</strong>')
-            .replace(/{tournament}/g, '<strong>Summer Championship</strong>')
-            .replace(/{date}/g, '<strong>Dec 15, 2024</strong>')
-            .replace(/{venue}/g, '<strong>Chess Club Hall</strong>');
+        replacements.name = (sample.first_name || sample.name || 'John Doe');
+        replacements.phone = (sample.phone_number || '+254700123456');
+        replacements.points = (sample.points || '7.5');
     }
+    Object.keys(replacements).forEach(key => {
+        previewText = previewText.split('{' + key + '}').join(`<strong>${replacements[key]}</strong>`);
+    });
 
     previewContainer.innerHTML = previewText.replace(/\n/g, '<br>');
 }
@@ -5917,7 +6162,8 @@ async function sendMessage() {
             body: JSON.stringify({
                 message_type: messageType,
                 message: messageContent,
-                recipients: recipients
+                recipients: recipients,
+                tournament_id: smsTournamentData ? smsTournamentData.id : null
             })
         });
 
@@ -5970,10 +6216,16 @@ document.addEventListener('DOMContentLoaded', function() {
         searchInput.addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                searchMessagePlayers();
+                searchPaginatedPlayers();
             }
         });
     }
+
+    // Setup infinite scroll for players
+    setupPlayerScroll();
+
+    // Load initial players
+    loadPaginatedPlayers(false);
 
     // Add event listener for send button
     const sendButton = document.getElementById('sendMessageBtn');
@@ -5989,57 +6241,69 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Add Player Modal -->
 <div class="modal fade" id="addPlayerModal" tabindex="-1" aria-labelledby="addPlayerModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="addPlayerModalLabel">Add New Player</h5>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content player-modal">
+            <div class="modal-header player-modal-header border-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="player-modal-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title mb-1" id="addPlayerModalLabel">Add new player</h5>
+                        <p class="player-modal-subtitle mb-0">Create an account with login credentials</p>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="addPlayerAlertContainer"></div>
                 <form id="addPlayerForm">
                     {% csrf_token %}
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="username" class="form-label">Username *</label>
-                            <input type="text" class="form-control" id="username" name="username" placeholder="Enter username" required>
+                    <div class="player-modal-section">Account details</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="username" name="username" placeholder="e.g. jsmith" required>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="password" class="form-label">Password *</label>
-                            <input type="password" class="form-control" id="password" name="password" placeholder="Enter password" required minlength="8">
-                            <div class="form-text">At least 8 characters</div>
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" placeholder="Minimum 8 characters" required minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" onclick="toggleAddPasswordVisibility()" tabindex="-1" aria-label="Toggle password visibility">
+                                    <i class="fas fa-eye" id="addPasswordEyeIcon"></i>
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="email" class="form-label">Email Address</label>
-                            <input type="email" class="form-control" id="email" name="email" placeholder="Enter email (optional)">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="phone_number" class="form-label">Phone Number</label>
-                            <input type="tel" class="form-control" id="phone_number" name="phone_number" placeholder="Enter phone (optional)">
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="id_number" class="form-label">ID Number/Passport</label>
-                            <input type="text" class="form-control" id="id_number" name="id_number" placeholder="Enter ID/Passport (optional)">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="first_name" class="form-label">First Name</label>
-                            <input type="text" class="form-control" id="first_name" name="first_name" placeholder="Enter first name">
+                        <div class="col-12">
+                            <label for="email" class="form-label">Email address</label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="player@example.com (optional)">
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="last_name" class="form-label">Last Name</label>
-                        <input type="text" class="form-control" id="last_name" name="last_name" placeholder="Enter last name">
+                    <div class="player-modal-section">Personal details</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="first_name" class="form-label">First name</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" placeholder="First name">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="last_name" class="form-label">Last name</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" placeholder="Last name">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone_number" class="form-label">Phone number</label>
+                            <input type="tel" class="form-control" id="phone_number" name="phone_number" placeholder="07XX XXX XXX (optional)">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="id_number" class="form-label">ID number / passport</label>
+                            <input type="text" class="form-control" id="id_number" name="id_number" placeholder="National ID or passport (optional)">
+                        </div>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="createPlayerBtn" onclick="createNewPlayer()">
-                    <i class="fas fa-user-plus me-2"></i>Create Player
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4" id="createPlayerBtn" onclick="createNewPlayer()">
+                    <i class="fas fa-user-plus me-2"></i>Create player
                 </button>
             </div>
         </div>
@@ -6111,10 +6375,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Edit Player Modal -->
 <div class="modal fade" id="editPlayerModal" tabindex="-1" aria-labelledby="editPlayerModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editPlayerModalLabel">Edit Player</h5>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content player-modal">
+            <div class="modal-header player-modal-header border-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="player-modal-icon">
+                        <i class="fas fa-user-pen"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title mb-1" id="editPlayerModalLabel">Edit player</h5>
+                        <p class="player-modal-subtitle mb-0" id="editPlayerModalSubtitle">Update account and profile details</p>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -6122,46 +6394,56 @@ document.addEventListener('DOMContentLoaded', function() {
                 <form id="editPlayerForm">
                     {% csrf_token %}
                     <input type="hidden" id="editPlayerId" name="player_id">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="editUsername" class="form-label">Username *</label>
-                            <input type="text" class="form-control" id="editUsername" name="username" placeholder="Enter username" required>
+                    <div class="player-modal-section">Account details</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="editUsername" class="form-label">Username <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editUsername" name="username" placeholder="Username" required>
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-6">
+                            <label for="editEmail" class="form-label">Email address</label>
+                            <input type="email" class="form-control" id="editEmail" name="email" placeholder="player@example.com">
+                        </div>
+                        <div class="col-12">
+                            <label for="editPassword" class="form-label">New password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="editPassword" name="password" placeholder="Leave blank to keep current password" minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" onclick="toggleEditPasswordVisibility()" tabindex="-1" aria-label="Toggle password visibility">
+                                    <i class="fas fa-eye" id="editPasswordEyeIcon"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted">Minimum 8 characters. Leave blank to keep the current password.</small>
+                        </div>
+                    </div>
+                    <div class="player-modal-section">Profile details</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="editFirstName" class="form-label">First name</label>
+                            <input type="text" class="form-control" id="editFirstName" name="first_name" placeholder="First name">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editLastName" class="form-label">Last name</label>
+                            <input type="text" class="form-control" id="editLastName" name="last_name" placeholder="Last name">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editPhoneNumber" class="form-label">Phone number</label>
+                            <input type="tel" class="form-control" id="editPhoneNumber" name="phone_number" placeholder="07XX XXX XXX">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editIdNumber" class="form-label">ID number / passport</label>
+                            <input type="text" class="form-control" id="editIdNumber" name="id_number" placeholder="National ID or passport">
+                        </div>
+                        <div class="col-md-6">
                             <label for="editRating" class="form-label">Rating</label>
-                            <input type="number" class="form-control" id="editRating" name="rating" placeholder="Enter rating" min="1000" max="3000">
+                            <input type="number" class="form-control" id="editRating" name="rating" placeholder="e.g. 1200" min="1000" max="3000">
                         </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="editEmail" class="form-label">Email Address</label>
-                            <input type="email" class="form-control" id="editEmail" name="email" placeholder="Enter email (optional)">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="editPhoneNumber" class="form-label">Phone Number</label>
-                            <input type="tel" class="form-control" id="editPhoneNumber" name="phone_number" placeholder="Enter phone (optional)">
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="editIdNumber" class="form-label">ID Number/Passport</label>
-                            <input type="text" class="form-control" id="editIdNumber" name="id_number" placeholder="Enter ID/Passport (optional)">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="editFirstName" class="form-label">First Name</label>
-                            <input type="text" class="form-control" id="editFirstName" name="first_name" placeholder="Enter first name">
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="editLastName" class="form-label">Last Name</label>
-                        <input type="text" class="form-control" id="editLastName" name="last_name" placeholder="Enter last name">
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="updatePlayerBtn" onclick="updatePlayer()">
-                    <i class="fas fa-save me-2"></i>Update Player
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4" id="updatePlayerBtn" onclick="updatePlayer()">
+                    <i class="fas fa-save me-2"></i>Update player
                 </button>
             </div>
         </div>
@@ -6362,6 +6644,247 @@ document.addEventListener('DOMContentLoaded', function() {
     .dashboard-tournaments-table td {
         padding: 0.65rem 0.75rem;
     }
+}
+
+/* Players table */
+.players-card {
+    border-radius: 0.65rem;
+    overflow: hidden;
+}
+
+.players-card-header {
+    border-bottom: 1px solid #e9ecef;
+}
+
+.players-search {
+    width: 240px;
+}
+
+.players-table-scroll {
+    max-height: 62vh;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+#playersTable {
+    font-size: 0.875rem;
+}
+
+#playersTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #6c757d;
+    padding: 0.65rem 0.75rem;
+    white-space: nowrap;
+    user-select: none;
+}
+
+#playersTable tbody td {
+    padding: 0.55rem 0.75rem;
+    vertical-align: middle;
+}
+
+#playersTable tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.players-avatar {
+    align-items: center;
+    border-radius: 50%;
+    color: #fff;
+    display: inline-flex;
+    flex: 0 0 34px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    height: 34px;
+    justify-content: center;
+    width: 34px;
+}
+
+.player-info {
+    line-height: 1.25;
+    min-width: 0;
+}
+
+.player-info .fw-semibold {
+    font-size: 0.875rem;
+}
+
+.player-info small {
+    font-size: 0.72rem;
+}
+
+.players-stat {
+    display: inline-block;
+    font-weight: 600;
+    min-width: 1.5rem;
+    text-align: center;
+}
+
+.players-stat-win {
+    color: #198754;
+}
+
+.players-stat-loss {
+    color: #dc3545;
+}
+
+.players-winrate-track {
+    background: #e9ecef;
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+}
+
+.players-winrate-fill {
+    border-radius: 4px;
+    height: 100%;
+    transition: width 0.25s ease;
+}
+
+.players-winrate-value {
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-width: 3rem;
+    text-align: right;
+}
+
+.players-rating {
+    background: #f1f3f5;
+    border-radius: 12px;
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 3px 10px;
+}
+
+.players-actions .btn {
+    padding: 0.2rem 0.45rem;
+    font-size: 0.75rem;
+}
+
+#playersScrollSentinel {
+    background: #fff;
+}
+
+/* Player modals */
+.player-modal .modal-content {
+    border: none;
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.player-modal-header {
+    background: linear-gradient(135deg, #0d6efd, #0a58ca);
+    color: #fff;
+    padding: 1.25rem 1.5rem;
+}
+
+.player-modal-header .modal-title {
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.player-modal-header .btn-close {
+    filter: brightness(0) invert(1);
+    opacity: 0.85;
+}
+
+.player-modal-subtitle {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+.player-modal-icon {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 0.75rem;
+    display: inline-flex;
+    flex: 0 0 44px;
+    font-size: 1.1rem;
+    height: 44px;
+    justify-content: center;
+    width: 44px;
+}
+
+.player-modal-section {
+    border-bottom: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    margin: 0.25rem 0 0.9rem;
+    padding-bottom: 0.45rem;
+    text-transform: uppercase;
+}
+
+.player-modal .form-label {
+    color: var(--bs-secondary-color);
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+.player-modal .form-control,
+.player-modal .form-select {
+    border-radius: 0.55rem;
+}
+
+.player-modal .modal-body {
+    padding: 1.5rem;
+}
+
+.player-modal .modal-footer {
+    background: var(--bs-tertiary-bg);
+    border-top: 1px solid var(--bs-border-color);
+    padding: 0.9rem 1.5rem;
+}
+
+html[data-bs-theme="dark"] #playersTable thead th {
+    background: #1a1e27;
+    color: #adb5bd;
+}
+
+html[data-bs-theme="dark"] #playersTable tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+html[data-bs-theme="dark"] .players-card-header {
+    border-bottom-color: var(--bs-border-color);
+}
+
+html[data-bs-theme="dark"] .players-rating {
+    background: #2a2f3d;
+    color: #e9ecef;
+}
+
+html[data-bs-theme="dark"] .players-winrate-track {
+    background: #2a2f3d;
+}
+
+html[data-bs-theme="dark"] .players-table-scroll {
+    scrollbar-color: #3a4050 #1a1e27;
+}
+
+html[data-bs-theme="dark"] .dashboard-stat-value {
+    color: var(--bs-body-color);
+}
+
+html[data-bs-theme="dark"] #pairingsTable thead,
+html[data-bs-theme="dark"] #standingsTable thead {
+    background: #1a1e27;
+}
+
+html[data-bs-theme="dark"] #pairingsTable,
+html[data-bs-theme="dark"] #standingsTable {
+    border-color: var(--bs-border-color);
 }
 </style>
 

@@ -239,12 +239,20 @@ class TournamentPlayer(models.Model):
     """Model for tournament participants"""
     
     STATUS_CHOICES = [
+        ('pending_payment', 'Pending Payment'),
         ('registered', 'Registered'),
         ('confirmed', 'Confirmed'),
         ('withdrawn', 'Withdrawn'),
         ('disqualified', 'Disqualified'),
     ]
-    
+
+    PAYMENT_STATUS_CHOICES = [
+        ('unpaid', 'Unpaid'),
+        ('pending', 'Payment Pending'),
+        ('paid', 'Paid'),
+        ('free', 'Free'),
+    ]
+
     tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name='players', db_index=True)
     team = models.ForeignKey('TournamentTeam', on_delete=models.SET_NULL, null=True, blank=True, related_name='members', db_index=True)
     player_name = models.CharField(max_length=255, db_index=True)
@@ -267,10 +275,11 @@ class TournamentPlayer(models.Model):
     
     # Status and Metadata
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='registered', db_index=True)
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='unpaid', db_index=True)
     rank = models.PositiveIntegerField(null=True, blank=True, db_index=True)
     registered_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         ordering = ['-points', '-buchholz', '-sonneborn_berger', 'player_name']
         indexes = [
@@ -296,6 +305,13 @@ class TournamentPlayer(models.Model):
 class TournamentTeam(models.Model):
     """Model for team tournaments"""
 
+    TEAM_STATUS_CHOICES = [
+        ('registered', 'Registered'),
+        ('confirmed', 'Confirmed'),
+        ('withdrawn', 'Withdrawn'),
+        ('disqualified', 'Disqualified'),
+    ]
+
     tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name='teams', db_index=True)
     team_name = models.CharField(max_length=255, db_index=True)
     team_captain = models.ForeignKey(TournamentPlayer, on_delete=models.SET_NULL, null=True, blank=True, related_name='captained_teams')
@@ -312,7 +328,7 @@ class TournamentTeam(models.Model):
     sonneborn_berger = models.DecimalField(max_digits=6, decimal_places=2, default=0)
 
     # Status and Metadata
-    status = models.CharField(max_length=20, choices=TournamentPlayer.STATUS_CHOICES, default='registered', db_index=True)
+    status = models.CharField(max_length=20, choices=TEAM_STATUS_CHOICES, default='registered', db_index=True)
     rank = models.PositiveIntegerField(null=True, blank=True, db_index=True)
     registered_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -683,3 +699,199 @@ class SMSMessage(models.Model):
     def segments_count(self):
         """Calculate SMS segments based on character count"""
         return max(1, (len(self.content) + 159) // 160)
+
+
+# ---------------------------------------------------------------------------
+# M-Pesa (Daraja) integration for tournament registration payments
+# ---------------------------------------------------------------------------
+
+def _get_encryption_key():
+    """Derive a Fernet key from ENCRYPTION_KEY or the project SECRET_KEY."""
+    import base64
+    import hashlib
+    key = getattr(settings, 'ENCRYPTION_KEY', None)
+    if not key:
+        key = hashlib.sha256(settings.SECRET_KEY.encode()).digest()
+        key = base64.urlsafe_b64encode(key[:32])
+    elif isinstance(key, str):
+        key = key.encode()
+    return key
+
+
+def encrypt_value(value):
+    """Encrypt a sensitive string value for storage."""
+    if not value:
+        return value
+    try:
+        from cryptography.fernet import Fernet
+        return Fernet(_get_encryption_key()).encrypt(value.encode()).decode()
+    except Exception:
+        return value
+
+
+def decrypt_value(encrypted_value):
+    """Decrypt a value encrypted by encrypt_value (returns input on failure)."""
+    if not encrypted_value:
+        return encrypted_value
+    try:
+        from cryptography.fernet import Fernet
+        return Fernet(_get_encryption_key()).decrypt(encrypted_value.encode()).decode()
+    except Exception:
+        return encrypted_value
+
+
+class MpesaSettings(models.Model):
+    """Singleton Daraja M-Pesa configuration for TTSA tournament payments.
+
+    Credentials are stored encrypted and are never exposed to the frontend.
+    """
+
+    ACCOUNT_TYPE_CHOICES = [
+        ('paybill', 'PayBill'),
+        ('till', 'Buy Goods Till'),
+    ]
+
+    account_type = models.CharField(
+        max_length=10,
+        choices=ACCOUNT_TYPE_CHOICES,
+        default='paybill',
+        db_index=True,
+    )
+    shortcode = models.CharField(max_length=20, blank=True)
+    till_number = models.CharField(max_length=20, blank=True)
+
+    consumer_key = models.TextField(blank=True)
+    consumer_secret = models.TextField(blank=True)
+    passkey = models.TextField(blank=True)
+
+    is_active = models.BooleanField(default=False, db_index=True)
+    is_test_mode = models.BooleanField(default=True)
+
+    callback_url = models.URLField(blank=True)
+    account_reference = models.CharField(max_length=30, default='TTSA')
+    transaction_description = models.CharField(max_length=30, default='Tournament Fee')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'M-Pesa Settings'
+        verbose_name_plural = 'M-Pesa Settings'
+
+    def __str__(self):
+        return f'M-Pesa Settings ({"test" if self.is_test_mode else "live"})'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        if self.account_type not in dict(self.ACCOUNT_TYPE_CHOICES):
+            self.account_type = 'paybill'
+        for field in ('consumer_key', 'consumer_secret', 'passkey'):
+            value = getattr(self, field)
+            if value and not value.startswith('gAAAAA'):
+                setattr(self, field, encrypt_value(value))
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_settings(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def get_consumer_key(self):
+        return decrypt_value(self.consumer_key) if self.consumer_key else None
+
+    def get_consumer_secret(self):
+        return decrypt_value(self.consumer_secret) if self.consumer_secret else None
+
+    def get_passkey(self):
+        return decrypt_value(self.passkey) if self.passkey else None
+
+    def get_base_url(self):
+        if self.is_test_mode:
+            return 'https://sandbox.safaricom.co.ke'
+        return 'https://api.safaricom.co.ke'
+
+    @property
+    def party_b(self):
+        """PartyB for STK push: till number for Buy Goods, shortcode for PayBill."""
+        if self.account_type == 'till':
+            return str(self.till_number or self.shortcode)
+        return str(self.shortcode)
+
+
+class TournamentPayment(models.Model):
+    """M-Pesa payment record for a tournament registration."""
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('processing', 'Processing'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+        ('cancelled', 'Cancelled'),
+        ('verification_failed', 'Verification Failed'),
+    ]
+
+    tournament = models.ForeignKey(
+        'Tournament', on_delete=models.CASCADE, related_name='payments', db_index=True
+    )
+    registration = models.ForeignKey(
+        'TournamentPlayer', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='payments', db_index=True
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='tournament_payments', db_index=True
+    )
+
+    amount = models.DecimalField(max_digits=10, decimal_places=2, db_index=True)
+    currency = models.CharField(max_length=3, default='KES')
+    phone_number = models.CharField(max_length=20, db_index=True)
+
+    checkout_request_id = models.CharField(max_length=100, unique=True, db_index=True)
+    merchant_request_id = models.CharField(max_length=100, blank=True, db_index=True)
+    mpesa_receipt_number = models.CharField(max_length=50, unique=True, null=True, blank=True, db_index=True)
+
+    account_reference = models.CharField(max_length=30, blank=True)
+    transaction_desc = models.CharField(max_length=30, blank=True)
+
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='pending', db_index=True)
+    result_code = models.CharField(max_length=20, blank=True)
+    result_desc = models.TextField(blank=True)
+    callback_data = models.JSONField(default=dict, blank=True)
+
+    paid_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['tournament', 'status']),
+            models.Index(fields=['user', 'tournament']),
+            models.Index(fields=['registration', 'status']),
+        ]
+
+    def __str__(self):
+        return f"Payment {self.mpesa_receipt_number or self.checkout_request_id} - KES {self.amount} ({self.status})"
+
+
+class PageVisit(models.Model):
+    """Track page visits for analytics (online users and site traffic)."""
+    path = models.CharField(max_length=255, db_index=True, help_text="URL path visited")
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(blank=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='page_visits')
+    session_key = models.CharField(max_length=255, blank=True, null=True, db_index=True, help_text="Session key for online tracking")
+    visited_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Page Visit"
+        verbose_name_plural = "Page Visits"
+        ordering = ['-visited_at']
+        indexes = [
+            models.Index(fields=['visited_at']),
+            models.Index(fields=['user', 'visited_at']),
+            models.Index(fields=['session_key', 'visited_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.path} at {self.visited_at}"

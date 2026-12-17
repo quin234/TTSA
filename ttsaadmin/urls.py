@@ -67,4 +67,6 @@ urlpatterns = [
     path('api/sms/send/', views.send_sms_message, name='send_sms_message'),
     path('api/sms/history/', views.sms_message_history, name='sms_message_history'),
     path('api/sms/quick-select/', views.get_quick_select_players, name='get_quick_select_players'),
+    path('api/sms/tournaments/', views.sms_tournaments_list, name='sms_tournaments_list'),
+    path('api/sms/tournament-players/', views.sms_tournament_players, name='sms_tournament_players'),
 ]

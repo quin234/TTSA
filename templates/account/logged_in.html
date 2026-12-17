@@ -1,0 +1,21 @@
+{% extends "account/base.html" %}
+
+{% load static %}
+{% block head_title %}Signed In{% endblock %}
+
+{% block content %}
+<div class="text-center mb-6">
+    <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+        <i class="fas fa-check text-green-600 text-3xl"></i>
+    </div>
+    <h2 class="text-xl font-bold text-slate-900 mb-2">Successfully Signed In</h2>
+    <p class="text-slate-500 text-sm">Welcome back!</p>
+</div>
+
+<div class="flex justify-center">
+    <a href="/game/" class="inline-flex items-center gap-2 py-3 px-6 bg-gradient-to-r from-orange-500 to-red-600 text-white font-semibold rounded-lg hover:from-orange-600 hover:to-red-700 transition-all shadow-md">
+        <i class="fas fa-chess"></i>
+        <span>Go to Game</span>
+    </a>
+</div>
+{% endblock %}

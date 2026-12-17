@@ -95,6 +95,231 @@ def fetch_channel_videos(channel_id, api_key=None, max_results=50):
     return videos
 
 
+INNERTUBE_URL = 'https://www.youtube.com/youtubei/v1/browse?prettyPrint=false'
+INNERTUBE_CLIENT = {
+    'clientName': 'WEB',
+    'clientVersion': '2.20250312.04.00',
+    'hl': 'en',
+    'gl': 'US',
+}
+
+
+def _walk_json(obj, key):
+    """Yield every value stored under `key` anywhere in a nested JSON structure."""
+    if isinstance(obj, dict):
+        if key in obj:
+            yield obj[key]
+        for value in obj.values():
+            yield from _walk_json(value, key)
+    elif isinstance(obj, list):
+        for value in obj:
+            yield from _walk_json(value, key)
+
+
+def _innertube_browse(payload):
+    headers = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                      '(KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+        'X-YouTube-Client-Name': 'WEB',
+        'X-YouTube-Client-Version': INNERTUBE_CLIENT['clientVersion'],
+    }
+    body = {'context': {'client': INNERTUBE_CLIENT}}
+    body.update(payload)
+    try:
+        response = requests.post(INNERTUBE_URL, json=body, headers=headers, timeout=15)
+        response.raise_for_status()
+        return response.json()
+    except (requests.RequestException, ValueError) as e:
+        raise YouTubeChannelError(f"Failed to fetch from YouTube innertube API: {str(e)}")
+
+
+def fetch_channel_videos_innertube(channel_id, max_results=500):
+    """
+    Fetch channel videos through YouTube's internal innertube browse API by
+    paginating the channel's uploads playlist. Works without an API key and
+    without hitting the consent wall. Returns the same dict shape as
+    fetch_channel_videos.
+    """
+    if not re.match(r'^UC[A-Za-z0-9_-]{22}$', channel_id):
+        raise YouTubeChannelError("Innertube video fetch requires a UC... channel ID")
+
+    # A channel's uploads playlist id is 'UU' + channel_id without the 'UC' prefix;
+    # innertube addresses playlists with a 'VL' prefix.
+    uploads_playlist_id = 'UU' + channel_id[2:]
+    browse_id = 'VL' + uploads_playlist_id
+
+    videos = []
+    seen_ids = set()
+    continuation = None
+
+    # Each page returns ~100 videos; cap pages defensively
+    for _ in range(50):
+        payload = {'continuation': continuation} if continuation else {'browseId': browse_id}
+        data = _innertube_browse(payload)
+
+        for lockup in _walk_json(data, 'lockupViewModel'):
+            if not isinstance(lockup, dict):
+                continue
+            video_id = lockup.get('contentId')
+            if not video_id or video_id in seen_ids:
+                continue
+            seen_ids.add(video_id)
+
+            meta = lockup.get('metadata', {}).get('lockupMetadataViewModel', {})
+            title = meta.get('title', {}).get('content', '')
+
+            channel_name = ''
+            rows = meta.get('metadata', {}).get('contentMetadataViewModel', {}).get('metadataRows', [])
+            if rows:
+                parts = rows[0].get('metadataParts', [])
+                if parts:
+                    channel_name = parts[0].get('text', {}).get('content', '')
+
+            videos.append({
+                'video_id': video_id,
+                'title': title,
+                'description': '',
+                'channel_name': channel_name,
+                'published_at': '',
+                'thumbnail_url': f'https://i.ytimg.com/vi/{video_id}/hqdefault.jpg',
+            })
+
+            if max_results and max_results > 0 and len(videos) >= max_results:
+                return videos[:max_results]
+
+        # Find the next-page continuation token
+        continuation = None
+        for command in _walk_json(data, 'continuationCommand'):
+            if isinstance(command, dict) and command.get('token'):
+                continuation = command['token']
+                break
+        if not continuation:
+            break
+
+    return videos[:max_results] if max_results and max_results > 0 else videos
+
+
+def fetch_channel_videos_rss(channel_id, max_results=15):
+    """
+    Fetch recent videos from a YouTube channel via the public RSS feed.
+    Works without an API key but only returns the latest ~15 uploads.
+
+    Returns a list of video dicts in the same shape as fetch_channel_videos.
+    Raises YouTubeChannelError on failure.
+    """
+    rss_url = get_rss_feed_url(channel_id)
+
+    try:
+        response = requests.get(rss_url, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException as e:
+        raise YouTubeChannelError(f"Failed to fetch channel RSS feed: {str(e)}")
+
+    feed = feedparser.parse(response.content)
+    if not feed or not feed.entries:
+        raise YouTubeChannelError("Channel RSS feed returned no videos")
+
+    channel_name = feed.feed.get('title', '')
+    videos = []
+
+    entries = feed.entries[:max_results] if max_results and max_results > 0 else feed.entries
+
+    for entry in entries:
+        video_id = (
+            entry.get('yt_videoid')
+            or (entry.get('id', '').split(':')[-1] if entry.get('id') else None)
+        )
+        if not video_id:
+            continue
+
+        thumbnail_url = ''
+        media_thumbs = entry.get('media_thumbnail') or []
+        if media_thumbs:
+            thumbnail_url = media_thumbs[0].get('url', '')
+        if not thumbnail_url:
+            for link in entry.get('links', []):
+                if link.get('rel') == 'enclosure':
+                    thumbnail_url = link.get('href', '')
+                    break
+
+        videos.append({
+            'video_id': video_id,
+            'title': entry.get('title', ''),
+            'description': entry.get('summary', '') or '',
+            'channel_name': channel_name or entry.get('author', ''),
+            'published_at': entry.get('published', ''),
+            'thumbnail_url': thumbnail_url,
+        })
+
+    return videos
+
+
+def fetch_channel_videos_auto(channel_id, api_key=None, max_results=50):
+    """
+    Fetch channel videos, preferring the YouTube Data API when a key is
+    configured, then the innertube playlist API (full history, no key),
+    and finally the public RSS feed (latest ~15 uploads only).
+    """
+    api_error = None
+    try:
+        # The Data API needs a positive page size; 0/None means "fetch all"
+        return fetch_channel_videos(channel_id, api_key=api_key, max_results=max_results or 50)
+    except YouTubeChannelError as e:
+        api_error = e
+
+    try:
+        return fetch_channel_videos_innertube(channel_id, max_results=max_results)
+    except YouTubeChannelError:
+        pass
+
+    try:
+        return fetch_channel_videos_rss(channel_id, max_results=max_results)
+    except YouTubeChannelError as rss_error:
+        raise YouTubeChannelError(
+            f"Could not fetch videos. API error: {str(api_error)}. RSS error: {str(rss_error)}"
+        )
+
+
+def bulk_save_video_lessons(videos, category, difficulty):
+    """
+    Save fetched video dicts as VideoLesson rows in bulk.
+    Returns (added_count, skipped_count).
+    """
+    from ttsa_app.models import VideoLesson
+
+    video_ids = [v['video_id'] for v in videos if v.get('video_id')]
+    if not video_ids:
+        return 0, 0
+
+    existing_ids = set(
+        VideoLesson.objects.filter(youtube_id__in=video_ids)
+        .values_list('youtube_id', flat=True)
+    )
+
+    new_lessons = [
+        VideoLesson(
+            title=video_data.get('title', '')[:200],
+            description=(video_data.get('description') or '')[:2000],
+            youtube_id=video_data['video_id'],
+            thumbnail_url=video_data.get('thumbnail_url', ''),
+            channel_name=video_data.get('channel_name', ''),
+            duration='',
+            category=category,
+            difficulty=difficulty,
+            views=0,
+            order=0,
+        )
+        for video_data in videos
+        if video_data.get('video_id') and video_data['video_id'] not in existing_ids
+    ]
+
+    if new_lessons:
+        VideoLesson.objects.bulk_create(new_lessons, batch_size=200, ignore_conflicts=True)
+
+    return len(new_lessons), len(video_ids) - len(new_lessons)
+
+
 def extract_channel_id(url_or_id):
     """
     Extract channel ID from various YouTube URL formats or return as-is if it's already an ID
@@ -146,6 +371,90 @@ def get_rss_feed_url(channel_id):
     Generate RSS feed URL for a YouTube channel
     """
     return f'https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}'
+
+
+def resolve_channel_id_from_page(ref):
+    """
+    Resolve a YouTube handle, custom URL name, or channel page URL to its
+    UC... channel ID without the Data API.
+
+    Fetches the public channel page and extracts the channel ID embedded in the
+    page HTML. Returns the channel ID or None if it cannot be resolved.
+    """
+    ref = ref.strip()
+    if not ref:
+        return None
+
+    if re.match(r'^UC[A-Za-z0-9_-]{22}$', ref):
+        return ref
+
+    # Build candidate page URLs to try, in order
+    candidates = []
+    if ref.startswith('@'):
+        candidates.append(f'https://www.youtube.com/{ref}')
+    elif 'youtube.com' in ref or 'youtu.be' in ref:
+        candidates.append(ref if ref.startswith('http') else f'https://{ref}')
+    else:
+        # Bare custom name - could be a legacy /c/ or /user/ URL
+        candidates.append(f'https://www.youtube.com/c/{ref}')
+        candidates.append(f'https://www.youtube.com/@{ref}')
+        candidates.append(f'https://www.youtube.com/user/{ref}')
+
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                      '(KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+    }
+
+    # Channel pages embed "channelId":"UC..." in ytInitialData / meta tags,
+    # and expose a canonical /channel/UC... link.
+    patterns = [
+        r'"channelId"\s*:\s*"(UC[A-Za-z0-9_-]{22})"',
+        r'"channel_id"\s*:\s*"(UC[A-Za-z0-9_-]{22})"',
+        r'youtube\.com/channel/(UC[A-Za-z0-9_-]{22})',
+        r'<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[A-Za-z0-9_-]{22})"',
+    ]
+
+    for url in candidates:
+        html = None
+        try:
+            response = requests.get(url, headers=headers, timeout=15, allow_redirects=True)
+            response.raise_for_status()
+            # YouTube redirects to a consent page in some regions; that page
+            # contains no channel data, so treat it as a failed fetch.
+            if 'consent.youtube.com' not in response.url:
+                html = response.text
+        except requests.RequestException:
+            pass
+
+        # Fallback: fetch through a reader proxy when the consent wall (or a
+        # network block) prevents reading the channel page directly.
+        if html is None:
+            try:
+                proxy_response = requests.get(
+                    f'https://r.jina.ai/{url}', timeout=20,
+                    headers={'User-Agent': 'Mozilla/5.0'},
+                )
+                if proxy_response.status_code == 200:
+                    html = proxy_response.text
+            except requests.RequestException:
+                pass
+
+        if not html:
+            continue
+
+        for pattern in patterns:
+            match = re.search(pattern, html)
+            if match:
+                return match.group(1)
+
+        # Reader-proxy output is markdown and may only contain bare UC... ids;
+        # the channel's own ID appears first (page header precedes video lists).
+        bare = re.search(r'UC[A-Za-z0-9_-]{22}', html)
+        if bare:
+            return bare.group(0)
+
+    return None
 
 
 def fetch_channel_metadata_from_rss(channel_id):
@@ -303,12 +612,33 @@ def validate_and_fetch_channel_metadata(url_or_id, use_api=True, api_key=None):
     except YouTubeChannelError as api_error:
         # Only fallback to RSS if this is not a handle (handles don't work with RSS)
         if is_handle:
+            # Handles cannot be used with the RSS feed directly, but the public
+            # channel page exposes the underlying UC... channel ID, which RSS
+            # does support. Resolve the handle first, then use RSS.
+            resolved_id = resolve_channel_id_from_page(channel_id)
+            if resolved_id:
+                try:
+                    metadata = fetch_channel_metadata_from_rss(resolved_id)
+                    metadata['channel_id'] = resolved_id
+                    return metadata
+                except YouTubeChannelError:
+                    pass
             raise YouTubeChannelError(f"Could not fetch channel metadata for handle '{channel_id}'. YouTube handles require the YouTube Data API. Please configure a YouTube API key or use the channel ID instead.")
         
         # Fallback to RSS feed for channel IDs
         try:
             return fetch_channel_metadata_from_rss(channel_id)
         except YouTubeChannelError as rss_error:
+            # Legacy /c/, /user/ names and custom URLs also fail with RSS;
+            # try resolving them to a UC... ID via the public channel page.
+            resolved_id = resolve_channel_id_from_page(url_or_id)
+            if resolved_id and resolved_id != channel_id:
+                try:
+                    metadata = fetch_channel_metadata_from_rss(resolved_id)
+                    metadata['channel_id'] = resolved_id
+                    return metadata
+                except YouTubeChannelError:
+                    pass
             raise YouTubeChannelError(f"Could not fetch channel metadata. API error: {str(api_error)}. RSS error: {str(rss_error)}")
 
 

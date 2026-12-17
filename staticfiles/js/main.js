@@ -1,29 +1,12 @@
 // Main JavaScript for TTSA Chess Academy
 document.addEventListener('DOMContentLoaded', function() {
-    initializeMobileMenu();
     initializeNotifications();
     initializeTooltips();
     initializeAnimations();
 });
 
-// Mobile Menu Toggle
-function initializeMobileMenu() {
-    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('mobileMenuOverlay');
-    
-    if (mobileMenuToggle && sidebar && overlay) {
-        mobileMenuToggle.addEventListener('click', function() {
-            sidebar.classList.toggle('open');
-            overlay.classList.toggle('hidden');
-        });
-        
-        overlay.addEventListener('click', function() {
-            sidebar.classList.remove('open');
-            overlay.classList.add('hidden');
-        });
-    }
-}
+// Mobile Menu Toggle is handled by the inline script in base.html
+// (it also manages the overlay, body scroll-lock, and Escape key).
 
 // Notification System
 function initializeNotifications() {
@@ -188,9 +171,11 @@ function showModal(title, content, actions = []) {
         box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
         animation: slideIn 0.3s ease;
     `;
-    
+
+    const safeTitle = typeof escapeHtml === 'function' ? escapeHtml(title) : title;
+
     modalContent.innerHTML = `
-        <h2 class="text-2xl font-bold mb-4">${title}</h2>
+        <h2 class="text-2xl font-bold mb-4">${safeTitle}</h2>
         <div class="mb-6">${content}</div>
         <div class="flex space-x-3 justify-end">
             ${actions.map(action => `
@@ -224,9 +209,10 @@ function closeModal(modal) {
 }
 
 function confirmAction(message, onConfirm, onCancel = null) {
+    const safeMessage = typeof escapeHtml === 'function' ? escapeHtml(message) : message.replace(/</g, '&lt;');
     const modal = showModal(
         'Confirm Action',
-        `<p>${message}</p>`,
+        `<p>${safeMessage}</p>`,
         [
             {
                 text: 'Cancel',
@@ -246,11 +232,12 @@ function confirmAction(message, onConfirm, onCancel = null) {
 
 // Loading States
 function showLoading(element, text = 'Loading...') {
+    const safeText = typeof escapeHtml === 'function' ? escapeHtml(text) : text.replace(/</g, '&lt;');
     const loadingDiv = document.createElement('div');
     loadingDiv.className = 'loading-container';
     loadingDiv.innerHTML = `
         <div class="loading"></div>
-        <span class="ml-2">${text}</span>
+        <span class="ml-2">${safeText}</span>
     `;
     loadingDiv.style.cssText = `
         display: flex;

@@ -79,6 +79,7 @@ class PlayerProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_constraint=False)
     avatar = models.ImageField(upload_to='avatars/', default='avatars/default.png')
     rating = models.IntegerField(default=1500)
+    ai_rating = models.IntegerField(default=1500)
     rating_deviation = models.FloatField(default=350.0)  # Glicko-2 rating deviation
     volatility = models.FloatField(default=0.06)  # Glicko-2 volatility
     coins = models.IntegerField(default=100)
@@ -434,6 +435,7 @@ class MultiplayerGame(models.Model):
     increment_seconds = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='waiting', db_index=True)
     result = models.CharField(max_length=20, choices=RESULT_CHOICES, null=True, blank=True)
+    winner = models.CharField(max_length=10, choices=[('white', 'White'), ('black', 'Black'), ('draw', 'Draw')], null=True, blank=True, db_index=True)
     current_fen = models.TextField(default='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
     pgn = models.TextField(blank=True)
     visibility = models.CharField(max_length=20, choices=VISIBILITY_CHOICES, default='private')

@@ -10,22 +10,27 @@ from datetime import timedelta
 from functools import wraps
 from django.db import models, transaction, IntegrityError
 from django.db.models import Q, Max, F
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import ensure_csrf_cookie, csrf_exempt
+from django.views.csrf import csrf_failure as default_csrf_failure
 from django.views.decorators.http import require_POST, require_GET
+from django.views.decorators.cache import never_cache
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
 from django.utils.crypto import salted_hmac
 import logging
+import hashlib
 import random
 import json
 import secrets
 import string
+from django.conf import settings as django_settings
+from django.core.cache import cache
 from .decorators import rate_limit
 from .models import (
     User, PlayerProfile, OrganizerProfile, PlayerPlusApplication, Achievement, PlayerAchievement, ChessGame,
-    Lesson, PlayerLesson, Puzzle,	PlayerPuzzle, Leaderboard,
-    Friend, Message, AcademyNews, MultiplayerGame, GameMove, VideoLesson, GuestSession
+    Lesson, PlayerLesson, Puzzle,	PlayerPuzzle,
+    MultiplayerGame, GameMove, VideoLesson, GuestSession
 )
 from ttsaadmin.models import Tournament, TournamentPlayer, TournamentGame, TournamentRound, TournamentStanding, TournamentTeam
 from ttsaadmin.forms import TournamentForm
@@ -33,6 +38,11 @@ from ttsaadmin.pairing_manager import get_pairing_manager
 from ttsaadmin.pairing_converter import PairingDataConverter
 from .stockfish_service import stockfish_service, DifficultyLevel
 from .stockfish_config import get_difficulty_config
+from .pdf_utils import (
+    tournament_pairings_pdf,
+    tournament_players_pdf,
+    tournament_standings_pdf,
+)
 
 from elote import Glicko2Competitor
 
@@ -139,249 +149,8 @@ def chess_game(request):
     return render(request, 'ttsa_app/chess_game.html', context)
 
 
-def lessons(request):
-    lessons = Lesson.objects.all().order_by('category', 'order')
-    total_lessons = lessons.count()
-    
-    # Handle both authenticated and guest users
-    if request.user.is_authenticated:
-        profile = request.user.playerprofile
-        completed_lessons = PlayerLesson.objects.filter(player=profile, completed=True).values_list('lesson_id', flat=True)
-        is_guest = False
-    else:
-        profile = None
-        completed_lessons = []
-        is_guest = True
-    
-    # Calculate progress percentage
-    if total_lessons > 0:
-        progress_percentage = int((len(completed_lessons) / total_lessons) * 100)
-    else:
-        progress_percentage = 0
-    
-    context = {
-        'profile': profile,
-        'is_guest': is_guest,
-        'lessons': lessons,
-        'completed_lessons': completed_lessons,
-        'total_lessons': total_lessons,
-        'progress_percentage': progress_percentage,
-    }
-    return render(request, 'ttsa_app/lessons.html', context)
-
-
-def lesson_detail(request, lesson_id):
-    lesson = get_object_or_404(Lesson, id=lesson_id)
-    
-    # Handle both authenticated and guest users
-    if request.user.is_authenticated:
-        profile = request.user.playerprofile
-        player_lesson, created = PlayerLesson.objects.get_or_create(player=profile, lesson=lesson)
-        is_guest = False
-    else:
-        profile = None
-        player_lesson = None
-        is_guest = True
-    
-    context = {
-        'profile': profile,
-        'lesson': lesson,
-        'player_lesson': player_lesson,
-        'is_guest': is_guest,
-    }
-    return render(request, 'ttsa_app/lesson_detail.html', context)
-
-
-def puzzles(request):
-    # Get daily puzzle
-    daily_puzzle = Puzzle.objects.filter(daily=True).first()
-    if not daily_puzzle:
-        # Create a random daily puzzle if none exists
-        all_puzzles = Puzzle.objects.all()
-        if all_puzzles:
-            daily_puzzle = random.choice(all_puzzles)
-            daily_puzzle.daily = True
-            daily_puzzle.save()
-    
-    # Get other puzzles
-    other_puzzles = Puzzle.objects.filter(daily=False).order_by('difficulty')[:10]
-    
-    # Handle both authenticated and guest users
-    if request.user.is_authenticated:
-        profile = request.user.playerprofile
-        solved_puzzles = PlayerPuzzle.objects.filter(player=profile, solved=True).values_list('puzzle_id', flat=True)
-        is_guest = False
-    else:
-        profile = None
-        solved_puzzles = []
-        is_guest = True
-    
-    context = {
-        'profile': profile,
-        'is_guest': is_guest,
-        'daily_puzzle': daily_puzzle,
-        'other_puzzles': other_puzzles,
-        'solved_puzzles': solved_puzzles,
-    }
-    return render(request, 'ttsa_app/puzzles.html', context)
-
-
-@login_required_with_message
-def achievements(request):
-    profile = request.user.playerprofile
-    player_achievements = PlayerAchievement.objects.filter(player=profile).select_related('achievement')
-    all_achievements = Achievement.objects.all()
-
-    # Build a constant-time lookup to avoid N+1 queries
-    player_achievement_map = {
-        pa.achievement_id: pa for pa in player_achievements
-    }
-
-    # Create a list of achievement data with progress info
-    achievements_with_progress = []
-    for achievement in all_achievements:
-        player_ach = player_achievement_map.get(achievement.id)
-        if player_ach:
-            achievements_with_progress.append({
-                'achievement': achievement,
-                'player_achievement': player_ach,
-                'progress': player_ach.progress,
-                'completed': True
-            })
-        else:
-            achievements_with_progress.append({
-                'achievement': achievement,
-                'player_achievement': None,
-                'progress': 0,
-                'completed': False
-            })
-    
-    context = {
-        'profile': profile,
-        'player_achievements': player_achievements,
-        'all_achievements': all_achievements,
-        'achievements_with_progress': achievements_with_progress,
-    }
-    return render(request, 'ttsa_app/achievements.html', context)
-
-
-@login_required_with_message
-def tournaments(request):
-    profile = request.user.playerprofile if request.user.is_authenticated else None
-    context = {
-        'profile': profile,
-    }
-    return render(request, 'ttsa_app/tournaments.html', context)
-
-
 def video_lessons(request):
-    videos = VideoLesson.objects.all()
-    
-    # Get filter parameters
-    category_filter = request.GET.get('category', '')
-    difficulty_filter = request.GET.get('difficulty', '')
-    search_query = request.GET.get('search', '')
-    
-    # Apply filters
-    if category_filter:
-        videos = videos.filter(category=category_filter)
-    if difficulty_filter:
-        videos = videos.filter(difficulty=difficulty_filter)
-    if search_query:
-        videos = videos.filter(title__icontains=search_query)
-    
-    # Get first video for player (if any)
-    first_video = videos.first()
-    
-    # Get selected video from URL parameter
-    selected_video_id = request.GET.get('video_id')
-    if selected_video_id:
-        try:
-            selected_video = videos.get(id=selected_video_id)
-        except VideoLesson.DoesNotExist:
-            selected_video = first_video
-    else:
-        selected_video = first_video
-    
-    # Increment view count for selected video atomically
-    if selected_video and request.user.is_authenticated:
-        VideoLesson.objects.filter(pk=selected_video.pk).update(views=F('views') + 1)
-    
-    context = {
-        'videos': videos,
-        'selected_video': selected_video,
-        'category_filter': category_filter,
-        'difficulty_filter': difficulty_filter,
-        'search_query': search_query,
-    }
-    return render(request, 'ttsa_app/video_lessons.html', context)
-
-
-@login_required_with_message
-def leaderboard(request):
-    profile = request.user.playerprofile
-    
-    # Get top players
-    top_players = Leaderboard.objects.all().order_by('weekly_rank')[:20]
-    
-    # Get user's rank
-    user_rank = Leaderboard.objects.filter(player=profile).first()
-    
-    context = {
-        'profile': profile,
-        'top_players': top_players,
-        'user_rank': user_rank,
-    }
-    return render(request, 'ttsa_app/leaderboard.html', context)
-
-
-@login_required_with_message
-def friends(request):
-    profile = request.user.playerprofile
-    
-    # Get friends
-    friends = Friend.objects.filter(
-        models.Q(from_user=profile) | models.Q(to_user=profile),
-        accepted=True
-    ).select_related('from_user', 'to_user')
-    
-    # Get friend requests
-    friend_requests = Friend.objects.filter(to_user=profile, accepted=False)
-    
-    context = {
-        'profile': profile,
-        'friends': friends,
-        'friend_requests': friend_requests,
-    }
-    return render(request, 'ttsa_app/friends.html', context)
-
-
-@login_required_with_message
-def messages_view(request):
-    profile = request.user.playerprofile
-    
-    # Get messages
-    received_messages = Message.objects.filter(receiver=profile).order_by('-created_at')
-    sent_messages = Message.objects.filter(sender=profile).order_by('-created_at')
-    
-    context = {
-        'profile': profile,
-        'received_messages': received_messages,
-        'sent_messages': sent_messages,
-    }
-    return render(request, 'ttsa_app/messages.html', context)
-
-
-@login_required
-def news(request):
-    profile = request.user.playerprofile
-    news = AcademyNews.objects.all().order_by('-published_at')
-    
-    context = {
-        'profile': profile,
-        'news': news,
-    }
-    return render(request, 'ttsa_app/news.html', context)
+    return render(request, 'ttsa_app/app.html', _merged_app_context(request, 'videos', count_video_view=True))
 
 
 @login_required
@@ -399,10 +168,9 @@ def settings_view(request):
                 messages.error(request, error)
         return redirect('settings')
 
-    context = {
-        'profile': profile,
-    }
-    return render(request, 'ttsa_app/settings.html', context)
+    context = _merged_app_context(request, 'settings')
+    context['profile'] = profile
+    return render(request, 'ttsa_app/app.html', context)
 
 
 @login_required
@@ -533,18 +301,39 @@ def user_role_api(request):
     })
 
 
+def csrf_failure_view(request, reason=""):
+    """Redirect stale browser form POSTs back to the page with a fresh CSRF
+    token instead of showing the bare 403 page.
+
+    Tokens go stale when the login page sits open in another tab while a
+    login elsewhere rotates the token, or when the session expires between
+    page load and submit.
+    """
+    if request.method == 'POST' and request.path.startswith(('/login', '/signup')):
+        messages.error(request, 'Your session expired. Please try again.')
+        return redirect(request.get_full_path())
+    return default_csrf_failure(request, reason=reason)
+
+
+@never_cache
 def login_view(request):
     tournament_id = request.GET.get('tournament_id') or request.POST.get('tournament_id')
     tournament_slug = request.GET.get('tournament_slug') or request.POST.get('tournament_slug')
     
     if request.method == 'POST':
-        username = request.POST.get('username')
+        credentials = request.POST.get('username', '').strip()
         password = request.POST.get('password')
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(request, username=credentials, password=password)
+
+        # Fall back to email lookup so users can log in with either email or username
+        if user is None and '@' in credentials:
+            account = User.objects.filter(email__iexact=credentials).first()
+            if account:
+                user = authenticate(request, username=account.username, password=password)
 
         if user is not None:
             login(request, user)
-            messages.success(request, f'Welcome back, {username}!')
+            messages.success(request, f'Welcome back, {user.username}!')
 
             # Redirect TTSA admins to admin dashboard
             if user.is_ttsa_admin:
@@ -565,6 +354,154 @@ def login_view(request):
     })
 
 
+# ---------------- SMS password reset ----------------
+
+_PWD_RESET_TTL = 600          # OTP valid for 10 minutes
+_PWD_RESET_COOLDOWN = 60      # seconds between resend requests
+_PWD_RESET_MAX_ATTEMPTS = 5
+
+
+def _pwd_reset_cache_key(user_id):
+    return f'pwdreset:{user_id}'
+
+
+def _pwd_reset_otp_hash(otp, user_id):
+    return hashlib.sha256(f'{otp}:{user_id}:{django_settings.SECRET_KEY}'.encode()).hexdigest()
+
+
+def _find_user_for_password_reset(identifier):
+    identifier = (identifier or '').strip()
+    if not identifier:
+        return None
+    if '@' in identifier:
+        return User.objects.filter(email__iexact=identifier, is_active=True).first()
+    return User.objects.filter(username__iexact=identifier, is_active=True).first()
+
+
+def _request_json(request):
+    try:
+        if request.body:
+            return json.loads(request.body)
+    except json.JSONDecodeError:
+        pass
+    return request.POST.dict() if request.POST else {}
+
+
+@require_POST
+@rate_limit(rate='5/m')
+def password_reset_request(request):
+    """Send a 6-digit reset code via SMS to the phone on the user's profile."""
+    data = _request_json(request)
+    identifier = (data.get('identifier') or '').strip()
+    user = _find_user_for_password_reset(identifier)
+
+    # Do not reveal whether the account exists
+    if not user:
+        return JsonResponse({
+            'success': True,
+            'message': 'If an account exists for that email or username, a reset code has been sent to the phone on file.'
+        })
+
+    profile = getattr(user, 'playerprofile', None)
+    phone = getattr(profile, 'phone_number', '') if profile else ''
+    if not phone:
+        return JsonResponse({
+            'success': False,
+            'error': 'No phone number is linked to this account. Please contact support.'
+        }, status=400)
+
+    key = _pwd_reset_cache_key(user.id)
+    now = timezone.now().timestamp()
+    existing = cache.get(key) or {}
+    if existing.get('sent_at') and now - existing['sent_at'] < _PWD_RESET_COOLDOWN:
+        return JsonResponse({
+            'success': False,
+            'error': 'Please wait a moment before requesting another code.'
+        }, status=429)
+
+    otp = f'{secrets.randbelow(1000000):06d}'
+    cache.set(key, {
+        'otp_hash': _pwd_reset_otp_hash(otp, user.id),
+        'sent_at': now,
+        'expires_at': now + _PWD_RESET_TTL,
+        'attempts': 0,
+    }, _PWD_RESET_TTL)
+
+    try:
+        from ttsaadmin.eleza_sms_service import get_eleza_sms_service
+        service = get_eleza_sms_service()
+        if not service:
+            raise RuntimeError('SMS service not configured')
+        service.send_transactional_sms(
+            phone_number=phone,
+            message=(
+                f'TTSA: Your password reset code is {otp}. '
+                f'Valid for 10 minutes. Do not share it with anyone.'
+            ),
+        )
+    except Exception as e:
+        logger.error(f'Password reset SMS failed for user {user.id}: {e}')
+        cache.delete(key)
+        return JsonResponse({
+            'success': False,
+            'error': 'Could not send the SMS right now. Please try again.'
+        }, status=500)
+
+    return JsonResponse({
+        'success': True,
+        'message': f'Code sent to the phone ending in {phone[-4:]}',
+    })
+
+
+@require_POST
+@rate_limit(rate='10/m')
+def password_reset_confirm(request):
+    """Verify the SMS code and set a new password."""
+    data = _request_json(request)
+    identifier = (data.get('identifier') or '').strip()
+    otp = (data.get('otp') or '').strip()
+    password = data.get('password') or ''
+    password_confirm = data.get('password_confirm') or ''
+
+    if not otp or not password:
+        return JsonResponse({'success': False, 'error': 'Code and new password are required.'}, status=400)
+    if password != password_confirm:
+        return JsonResponse({'success': False, 'error': 'Passwords do not match.'}, status=400)
+
+    user = _find_user_for_password_reset(identifier)
+    if not user:
+        return JsonResponse({'success': False, 'error': 'Invalid or expired reset code.'}, status=400)
+
+    key = _pwd_reset_cache_key(user.id)
+    entry = cache.get(key)
+    if not entry:
+        return JsonResponse({'success': False, 'error': 'Invalid or expired reset code. Request a new one.'}, status=400)
+
+    attempts = entry.get('attempts', 0)
+    if attempts >= _PWD_RESET_MAX_ATTEMPTS:
+        cache.delete(key)
+        return JsonResponse({'success': False, 'error': 'Too many attempts. Request a new code.'}, status=429)
+
+    entry['attempts'] = attempts + 1
+    remaining = max(int(entry.get('expires_at', 0) - timezone.now().timestamp()), 1)
+    cache.set(key, entry, remaining)
+
+    if not secrets.compare_digest(entry.get('otp_hash', ''), _pwd_reset_otp_hash(otp, user.id)):
+        return JsonResponse({'success': False, 'error': 'Incorrect code. Please try again.'}, status=400)
+
+    try:
+        validate_password(password, user)
+    except ValidationError as e:
+        return JsonResponse({'success': False, 'error': ' '.join(e.messages)}, status=400)
+
+    user.set_password(password)
+    user.save(update_fields=['password'])
+    cache.delete(key)
+    logger.info(f'Password reset completed for user {user.id}')
+    return JsonResponse({'success': True, 'message': 'Password updated. You can now log in.'})
+
+
+@never_cache
 @rate_limit(rate='10/m')
 def signup(request):
     tournament_id = request.GET.get('tournament_id') or request.POST.get('tournament_id')
@@ -681,8 +618,11 @@ def save_game(request):
         rating_change = 0
         if is_rated and result in ('win', 'draw', 'loss'):
             opponent_rating = get_difficulty_config(game.difficulty_level).get('elo_target', 1500)
-            rating_change = calculate_elo_change(profile.rating, opponent_rating, result)
-            profile.rating += rating_change
+            rating_change = calculate_elo_change(profile.ai_rating, opponent_rating, result)
+            profile.ai_rating = max(0, profile.ai_rating + rating_change)
+            # Keep the canonical rating in sync so it updates in the admin
+            # players list, tournament seeding and player search as well.
+            profile.rating = max(0, profile.rating + rating_change)
 
         # Update coins / experience regardless of rated status
         if result == 'win':
@@ -701,7 +641,7 @@ def save_game(request):
             'success': True,
             'game_id': game.id,
             'guest': False,
-            'new_rating': profile.rating,
+            'new_rating': profile.ai_rating,
             'rating_change': rating_change,
         })
 
@@ -1106,14 +1046,7 @@ def start_stockfish_lobby_game(game):
 @ensure_csrf_cookie
 def multiplayer_create(request):
     """Render the game creation page"""
-    try:
-        player = get_multiplayer_player(request)
-    except RuntimeError:
-        return render(request, 'ttsa_app/error.html', {'error': 'Unable to start a guest session'})
-    return render(request, 'ttsa_app/multiplayer_create.html', {
-        'guest_name': multiplayer_player_name(player) if not request.user.is_authenticated else '',
-        'is_guest_player': not request.user.is_authenticated,
-    })
+    return render(request, 'ttsa_app/app.html', _merged_app_context(request, 'multiplayer'))
 
 
 @require_POST
@@ -1323,10 +1256,115 @@ def multiplayer_cancel_api(request, game_code):
 
 # Tournament Views for TTSA App
 
+def _merged_app_context(request, active_section, count_video_view=False):
+    """Shared context for the merged single-page app template (app.html).
+
+    Supplies the union of context needed by every sidebar section:
+    profile, video lessons, and the Player Plus tournament list.
+    """
+    ctx = {
+        'active_section': active_section,
+        'profile': request.user.playerprofile if request.user.is_authenticated else None,
+    }
+
+    # Video lessons section
+    videos = VideoLesson.objects.all()
+    category_filter = request.GET.get('category', '')
+    difficulty_filter = request.GET.get('difficulty', '')
+    search_query = request.GET.get('search', '')
+    if category_filter:
+        videos = videos.filter(category=category_filter)
+    if difficulty_filter:
+        videos = videos.filter(difficulty=difficulty_filter)
+    if search_query:
+        videos = videos.filter(title__icontains=search_query)
+
+    first_video = videos.first()
+    selected_video_id = request.GET.get('video_id')
+    if selected_video_id:
+        try:
+            selected_video = videos.get(id=selected_video_id)
+        except VideoLesson.DoesNotExist:
+            selected_video = first_video
+    else:
+        selected_video = first_video
+
+    if selected_video and count_video_view and request.user.is_authenticated:
+        VideoLesson.objects.filter(pk=selected_video.pk).update(views=F('views') + 1)
+
+    ctx.update({
+        'videos': videos,
+        'selected_video': selected_video,
+        'recommended_videos': videos.exclude(pk=selected_video.pk).order_by('?')[:4] if selected_video else videos.order_by('?')[:4],
+        'category_filter': category_filter,
+        'difficulty_filter': difficulty_filter,
+        'search_query': search_query,
+    })
+
+    # My Tournaments (management) section
+    page_obj = None
+    if request.user.is_authenticated and request.user.can_manage_tournaments:
+        if request.user.is_ttsa_admin:
+            mgmt_tournaments = Tournament.objects.all()
+        else:
+            mgmt_tournaments = Tournament.objects.filter(created_by=request.user)
+        mgmt_tournaments = mgmt_tournaments.prefetch_related('tournament_rounds', 'players').order_by('-created_at')
+        page_obj = Paginator(mgmt_tournaments, 12).get_page(request.GET.get('page', 1))
+
+        for tournament in page_obj:
+            rounds = list(tournament.tournament_rounds.order_by('round_number'))
+            registered = tournament.players.filter(status='registered').count()
+            if rounds:
+                latest = rounds[-1]
+                tournament.round_label = f"Round {latest.round_number} of {tournament.rounds}"
+                tournament.round_status = latest.get_status_display() or latest.status
+                tournament.can_generate_round = (
+                    tournament.status not in ['completed', 'cancelled'] and
+                    latest.status == 'completed' and
+                    latest.round_number < tournament.rounds and
+                    registered >= 2
+                )
+            else:
+                tournament.round_label = "No rounds"
+                tournament.round_status = "Not started"
+                tournament.can_generate_round = (
+                    tournament.status not in ['completed', 'cancelled'] and
+                    registered >= 2
+                )
+    ctx['page_obj'] = page_obj
+
+    return ctx
+
+
 def tournaments_view(request):
     """View for tournaments page"""
-    profile = request.user.playerprofile if request.user.is_authenticated else None
-    return render(request, 'ttsa_app/tournaments.html', {'profile': profile})
+    return render(request, 'ttsa_app/app.html', _merged_app_context(request, 'tournaments'))
+
+
+def user_tournament_identity_q(user):
+    """Return a Q object matching TournamentPlayer rows that belong to this user.
+
+    TournamentPlayer stores a free-text player_name (usually 'First Last',
+    sometimes the username), so match on all known identities: username,
+    full name, email, and phone number (last 9 digits as substring to cover
+    +254/0 formatting differences).
+    """
+    q = Q()
+    names = {
+        (user.username or '').strip(),
+        f"{user.first_name} {user.last_name}".strip(),
+    }
+    names.discard('')
+    for name in names:
+        q |= Q(player_name__iexact=name)
+    if user.email:
+        q |= Q(email__iexact=user.email)
+    profile = getattr(user, 'playerprofile', None)
+    phone = getattr(profile, 'phone_number', '') or ''
+    digits = ''.join(ch for ch in phone if ch.isdigit())
+    if len(digits) >= 9:
+        q |= Q(phone__icontains=digits[-9:])
+    return q
 
 
 @require_GET
@@ -1364,7 +1402,7 @@ def tournaments_api(request):
     if request.user.is_authenticated:
         registered_tournament_ids = set(
             TournamentPlayer.objects.filter(
-                player_name=request.user.username,
+                user_tournament_identity_q(request.user),
                 tournament__in=tournaments,
                 status='registered'
             ).values_list('tournament_id', flat=True)
@@ -1394,6 +1432,7 @@ def tournaments_api(request):
             'start_date_local': timezone.localtime(tournament.start_date).strftime('%Y-%m-%d %H:%M'),
             'registration_deadline_local': timezone.localtime(tournament.registration_deadline).strftime('%Y-%m-%d %H:%M'),
             'entry_fee': float(tournament.entry_fee),
+            'mpesa_enabled': _tournament_payment_required(tournament),
             'max_players': tournament.max_players,
             'current_players': tournament.current_players,
             'available_slots': tournament.available_slots,
@@ -1431,13 +1470,53 @@ def tournaments_api(request):
     })
 
 
+def _tournament_payment_required(tournament):
+    """True when the tournament has a fee and M-Pesa is configured."""
+    if not tournament.entry_fee or float(tournament.entry_fee) <= 0:
+        return False
+    try:
+        from ttsaadmin.daraja import DarajaService
+        return DarajaService.is_configured()
+    except Exception:
+        return False
+
+
+def _pending_payment_payload(payment, tournament):
+    return {
+        'success': True,
+        'payment_required': True,
+        'checkout_request_id': payment.checkout_request_id,
+        'amount': float(payment.amount),
+        'phone_number': payment.phone_number,
+        'tournament_name': tournament.name,
+        'message': 'Check your phone and enter your M-Pesa PIN to complete payment.',
+    }
+
+
 @login_required
 @require_POST
 def tournament_register_api(request, tournament_id):
-    """API endpoint for tournament registration"""
+    """API endpoint for tournament registration (M-Pesa STK push when a fee applies)."""
     try:
-        from ttsaadmin.models import TournamentPlayer
+        from ttsaadmin.models import TournamentPlayer, TournamentPayment
+        from ttsaadmin.daraja import DarajaService
+        from django.conf import settings as dj_settings
         from django.utils import timezone
+
+        # Optional JSON body may carry the M-Pesa phone number and player names
+        phone_number = ''
+        first_name = ''
+        last_name = ''
+        try:
+            if request.body:
+                body = json.loads(request.body)
+                phone_number = (body.get('phone_number') or '').strip()
+                first_name = (body.get('first_name') or '').strip()
+                last_name = (body.get('last_name') or '').strip()
+        except Exception:
+            phone_number = ''
+            first_name = ''
+            last_name = ''
 
         with transaction.atomic():
             # Lock the tournament row to prevent capacity races
@@ -1474,53 +1553,169 @@ def tournament_register_api(request, tournament_id):
                     'error': 'Player profile not found. Please complete your profile first.'
                 }, status=400)
 
-            # Use combined first and last name for player name
-            player_name = f"{profile.user.first_name} {profile.user.last_name}".strip()
-            if not player_name:
-                # Fallback to username if no names are set
-                player_name = profile.user.username
+            # Save any names supplied during registration (used in tournaments)
+            if first_name or last_name:
+                name_user = request.user
+                changed = []
+                if first_name and name_user.first_name != first_name:
+                    name_user.first_name = first_name
+                    changed.append('first_name')
+                if last_name and name_user.last_name != last_name:
+                    name_user.last_name = last_name
+                    changed.append('last_name')
+                if changed:
+                    name_user.save(update_fields=changed)
 
-            # Check if already registered
+            # Use combined first and last name for player name
+            player_name = f"{request.user.first_name} {request.user.last_name}".strip()
+            if not player_name:
+                player_name = request.user.username
+
+            payment_required = _tournament_payment_required(tournament)
+
+            if payment_required and not (request.user.first_name.strip() and request.user.last_name.strip()):
+                return JsonResponse({
+                    'success': False,
+                    'error': 'name_required',
+                    'message': 'Please add your first and last name before paying. You can update them in Settings.'
+                }, status=400)
+
+            if payment_required and not phone_number:
+                profile_phone = getattr(profile, 'phone_number', '') or ''
+                if profile_phone:
+                    phone_number = profile_phone
+                else:
+                    return JsonResponse({
+                        'success': False,
+                        'error': 'phone_required',
+                        'message': 'Please enter your M-Pesa phone number to pay the entry fee.'
+                    }, status=400)
+
+            # Check if already registered (match any of the user's known identities)
             existing_registration = TournamentPlayer.objects.filter(
-                player_name=player_name,
+                user_tournament_identity_q(request.user),
                 tournament=tournament
             ).first()
 
-            if existing_registration:
-                if existing_registration.status == 'registered':
-                    return JsonResponse({
-                        'success': False,
-                        'error': 'You are already registered for this tournament'
-                    }, status=400)
-                else:
-                    # Re-activate cancelled registration if exists
-                    existing_registration.status = 'registered'
-                    existing_registration.registered_at = timezone.now()
-                    existing_registration.save(update_fields=['status', 'registered_at'])
+            if existing_registration and existing_registration.status in ('registered', 'confirmed'):
+                return JsonResponse({
+                    'success': False,
+                    'error': 'You are already registered for this tournament'
+                }, status=400)
 
-                    # Update tournament current players count
+            registration = existing_registration
+
+            if payment_required:
+                daraja = DarajaService()
+                normalized_phone = DarajaService.normalize_phone(phone_number)
+
+                slot_held = False
+                if registration and registration.status == 'pending_payment':
+                    # Resume an in-flight payment if one exists
+                    open_payment = TournamentPayment.objects.filter(
+                        registration=registration,
+                        status__in=['pending', 'processing']
+                    ).order_by('-created_at').first()
+                    if open_payment and open_payment.checkout_request_id:
+                        return JsonResponse(_pending_payment_payload(open_payment, tournament))
+                    slot_held = True  # slot was held when the pending row was created
+                elif registration is not None:
+                    # Revive a withdrawn/disqualified row; its slot was released on withdrawal
+                    registration.status = 'pending_payment'
+                    registration.payment_status = 'pending'
+                    registration.phone = normalized_phone or registration.phone
+                    registration.save(update_fields=['status', 'payment_status', 'phone', 'updated_at'])
+                else:
+                    registration = TournamentPlayer.objects.create(
+                        player_name=player_name,
+                        rating=profile.rating or 1200,
+                        email=profile.user.email,
+                        phone=normalized_phone or getattr(profile, 'phone_number', '') or '',
+                        category='open',
+                        tournament=tournament,
+                        status='pending_payment',
+                        payment_status='pending',
+                    )
+
+                if not slot_held:
+                    # Hold a slot while the player completes payment
                     tournament.current_players += 1
                     tournament.save(update_fields=['current_players'])
 
-                    return JsonResponse({
-                        'success': True,
-                        'message': 'Registration reactivated successfully!',
-                        'registration_id': existing_registration.id
-                    })
+                # Retire stale open payments for this registration
+                TournamentPayment.objects.filter(
+                    registration=registration,
+                    status__in=['pending', 'processing']
+                ).update(status='cancelled')
 
-            # Create registration
+                callback_url = f"{dj_settings.SITE_URL}/api/mpesa/callback/"
+                result = daraja.initiate_stk_push(
+                    amount=tournament.entry_fee,
+                    phone_number=normalized_phone,
+                    account_reference=f"T{tournament.id}",
+                    transaction_desc='Tournament Fee',
+                    callback_url=callback_url,
+                )
+
+                if not result.get('success'):
+                    # Roll back the pending registration and free the slot
+                    if registration.status == 'pending_payment':
+                        registration.status = 'withdrawn'
+                        registration.payment_status = 'unpaid'
+                        registration.save(update_fields=['status', 'payment_status', 'updated_at'])
+                        tournament.current_players = max(0, tournament.current_players - 1)
+                        tournament.save(update_fields=['current_players'])
+                    return JsonResponse({
+                        'success': False,
+                        'error': result.get('error', 'Could not initiate M-Pesa payment. Please try again.')
+                    }, status=502)
+
+                payment = TournamentPayment.objects.create(
+                    tournament=tournament,
+                    registration=registration,
+                    user=request.user,
+                    amount=tournament.entry_fee,
+                    currency='KES',
+                    phone_number=normalized_phone,
+                    checkout_request_id=result['checkout_request_id'],
+                    merchant_request_id=result.get('merchant_request_id', ''),
+                    account_reference=f"T{tournament.id}",
+                    transaction_desc='Tournament Fee',
+                    status='processing',
+                )
+
+                return JsonResponse(_pending_payment_payload(payment, tournament))
+
+            # No fee or M-Pesa not configured: register directly
+            if existing_registration:
+                # Re-activate cancelled/withdrawn registration
+                existing_registration.status = 'registered'
+                existing_registration.payment_status = 'free' if float(tournament.entry_fee or 0) == 0 else 'unpaid'
+                existing_registration.registered_at = timezone.now()
+                existing_registration.save(update_fields=['status', 'payment_status', 'registered_at'])
+                registration = existing_registration
+
+                tournament.current_players += 1
+                tournament.save(update_fields=['current_players'])
+
+                return JsonResponse({
+                    'success': True,
+                    'message': 'Registration reactivated successfully!',
+                    'registration_id': registration.id
+                })
+
             registration = TournamentPlayer.objects.create(
                 player_name=player_name,
                 rating=profile.rating or 1200,
                 email=profile.user.email,
-                phone=getattr(profile, 'phone', '') or '',
+                phone=getattr(profile, 'phone_number', '') or '',
                 category='open',
                 tournament=tournament,
                 status='registered',
+                payment_status='free' if float(tournament.entry_fee or 0) == 0 else 'unpaid',
                 registered_at=timezone.now()
             )
 
-            # Update tournament current players count
             tournament.current_players += 1
             tournament.save(update_fields=['current_players'])
 
@@ -1536,6 +1731,64 @@ def tournament_register_api(request, tournament_id):
             'success': False,
             'error': 'An error occurred while processing your registration.'
         }, status=500)
+
+
+@login_required
+@require_GET
+def tournament_payment_status_api(request, checkout_request_id):
+    """Poll the status of an M-Pesa tournament payment."""
+    try:
+        from ttsaadmin.models import TournamentPayment
+
+        payment = get_object_or_404(
+            TournamentPayment.objects.select_related('registration', 'tournament'),
+            checkout_request_id=checkout_request_id,
+        )
+
+        # Only the payer (or the matching registrant identity) may poll
+        is_owner = payment.user_id == request.user.id
+        if not is_owner and payment.registration_id:
+            is_owner = TournamentPlayer.objects.filter(
+                pk=payment.registration_id,
+            ).filter(
+                user_tournament_identity_q(request.user)
+            ).exists()
+        if not is_owner:
+            return JsonResponse({'success': False, 'error': 'Not authorized'}, status=403)
+
+        registration = payment.registration
+        return JsonResponse({
+            'success': True,
+            'status': payment.status,
+            'receipt_number': payment.mpesa_receipt_number or '',
+            'registration_status': registration.status if registration else '',
+            'tournament_slug': payment.tournament.slug,
+            'tournament_name': payment.tournament.name,
+        })
+
+    except Exception as e:
+        logger.error(f"Error checking payment status: {e}")
+        return JsonResponse({'success': False, 'error': 'Could not check payment status.'}, status=500)
+
+
+@csrf_exempt
+@require_POST
+def mpesa_callback(request):
+    """Daraja STK push callback endpoint (no auth, no CSRF - Safaricom posts here)."""
+    try:
+        body = json.loads(request.body or b'{}')
+    except Exception:
+        body = {}
+
+    try:
+        from ttsaadmin.daraja import DarajaService
+        service = DarajaService(require_active=False)
+        result = service.process_callback(body)
+    except Exception as e:
+        logger.error(f"M-Pesa callback error: {e}")
+        result = {'success': False, 'error': 'Callback processing failed'}
+
+    return JsonResponse(result)
 
 
 @login_required
@@ -1640,7 +1893,7 @@ def tournament_unregister_api(request, tournament_id):
 
             # Find registration
             registration = TournamentPlayer.objects.filter(
-                player_name=profile.user.username,
+                user_tournament_identity_q(request.user),
                 tournament=tournament
             ).first()
 
@@ -1659,8 +1912,16 @@ def tournament_unregister_api(request, tournament_id):
 
             # Update registration status
             registration.status = 'withdrawn'
+            registration.payment_status = 'unpaid' if registration.payment_status == 'pending' else registration.payment_status
             registration.withdrawn_at = timezone.now()
             registration.save()
+
+            # Cancel any in-flight M-Pesa payment for this registration
+            from ttsaadmin.models import TournamentPayment
+            TournamentPayment.objects.filter(
+                registration=registration,
+                status__in=['pending', 'processing']
+            ).update(status='cancelled')
 
             # Update tournament current players count
             tournament.current_players = max(0, tournament.current_players - 1)
@@ -1687,7 +1948,7 @@ def my_tournaments_api(request):
         profile = get_object_or_404(PlayerProfile, user=request.user)
 
         registrations = TournamentPlayer.objects.filter(
-            player_name=profile.user.username
+            user_tournament_identity_q(request.user)
         ).select_related('tournament').order_by('-registered_at')
         
         registrations_list = []
@@ -1696,6 +1957,7 @@ def my_tournaments_api(request):
             registrations_list.append({
                 'id': registration.id,
                 'tournament_id': tournament.id,
+                'tournament_slug': tournament.slug,
                 'tournament_name': tournament.name,
                 'venue': tournament.venue,
                 'category': tournament.category,
@@ -1705,9 +1967,8 @@ def my_tournaments_api(request):
                 'registration_deadline': tournament.registration_deadline.isoformat(),
                 'entry_fee': float(tournament.entry_fee),
                 'status': registration.status,
+                'payment_status': registration.payment_status,
                 'registered_at': registration.registered_at.isoformat(),
-                'confirmed_at': registration.confirmed_at.isoformat() if registration.confirmed_at else None,
-                'withdrawn_at': registration.withdrawn_at.isoformat() if registration.withdrawn_at else None,
                 'points': float(registration.points),
                 'wins': registration.wins,
                 'losses': registration.losses,
@@ -1730,14 +1991,22 @@ def my_tournaments_api(request):
         }, status=500)
 
 
-def tournament_detail(request, tournament_slug):
+def tournament_detail_by_id(request, tournament_id):
+    """Display tournament details page by ID"""
+    return tournament_detail(request, tournament_slug=None, tournament_id=tournament_id)
+
+
+def tournament_detail(request, tournament_slug=None, tournament_id=None):
     """Display tournament details page"""
-    
+
     try:
         from ttsaadmin.models import Tournament, TournamentPlayer
-        
-        # Get tournament by slug
-        tournament = get_object_or_404(Tournament, slug=tournament_slug)
+
+        # Get tournament by slug or ID
+        if tournament_id:
+            tournament = get_object_or_404(Tournament, id=tournament_id)
+        else:
+            tournament = get_object_or_404(Tournament, slug=tournament_slug)
         
         # Get registered players count
         player_count = TournamentPlayer.objects.filter(
@@ -1745,29 +2014,54 @@ def tournament_detail(request, tournament_slug):
             status='registered'
         ).count()
         
-        # Check if current user is registered by matching username
+        # Check if current user is registered by matching all known identities
         is_registered = False
+        pending_checkout_id = ''
         if request.user.is_authenticated:
             is_registered = TournamentPlayer.objects.filter(
+                user_tournament_identity_q(request.user),
                 tournament=tournament,
-                player_name=request.user.username,
                 status='registered'
             ).exists()
-        
+
+            if not is_registered:
+                pending_reg = TournamentPlayer.objects.filter(
+                    user_tournament_identity_q(request.user),
+                    tournament=tournament,
+                    status='pending_payment'
+                ).first()
+                if pending_reg:
+                    open_payment = pending_reg.payments.filter(
+                        status__in=['pending', 'processing']
+                    ).order_by('-created_at').first()
+                    if open_payment:
+                        pending_checkout_id = open_payment.checkout_request_id
+
+        player_phone = ''
+        if request.user.is_authenticated:
+            player_phone = getattr(getattr(request.user, 'playerprofile', None), 'phone_number', '') or ''
+
         context = {
             'tournament': tournament,
             'player_count': player_count,
             'is_registered': is_registered,
+            'mpesa_enabled': _tournament_payment_required(tournament),
+            'player_phone': player_phone,
+            'pending_checkout_id': pending_checkout_id,
             'user': request.user,
         }
         
-        return render(request, 'ttsa_app/tournament_detail.html', context)
+        context['spa_view'] = 'tournament_detail'
+        context['page_title'] = f'{tournament.name} - Tournament Details'
+        return render(request, 'ttsa_app/app.html', context)
         
     except Exception as e:
         logger.error(f"Error loading tournament detail: {e}")
-        return render(request, 'ttsa_app/tournament_detail.html', {
+        return render(request, 'ttsa_app/app.html', {
             'error': 'Failed to load tournament details',
-            'tournament': None
+            'tournament': None,
+            'spa_view': 'tournament_detail',
+            'page_title': 'Tournament Details',
         })
 
 # Player Plus Tournament Management Views
@@ -1779,40 +2073,7 @@ def player_tournament_list(request):
         messages.error(request, 'You do not have permission to manage tournaments.')
         return redirect('tournaments')
 
-    if request.user.is_ttsa_admin:
-        tournaments = Tournament.objects.all()
-    else:
-        tournaments = Tournament.objects.filter(created_by=request.user)
-
-    tournaments = tournaments.prefetch_related('tournament_rounds', 'players').order_by('-created_at')
-    paginator = Paginator(tournaments, 12)
-    page_obj = paginator.get_page(request.GET.get('page', 1))
-
-    for tournament in page_obj:
-        rounds = list(tournament.tournament_rounds.order_by('round_number'))
-        registered = tournament.players.filter(status='registered').count()
-        if rounds:
-            latest = rounds[-1]
-            tournament.round_label = f"Round {latest.round_number} of {tournament.rounds}"
-            tournament.round_status = latest.get_status_display() or latest.status
-            tournament.can_generate_round = (
-                tournament.status not in ['completed', 'cancelled'] and
-                latest.status == 'completed' and
-                latest.round_number < tournament.rounds and
-                registered >= 2
-            )
-        else:
-            tournament.round_label = "No rounds"
-            tournament.round_status = "Not started"
-            tournament.can_generate_round = (
-                tournament.status not in ['completed', 'cancelled'] and
-                registered >= 2
-            )
-
-    return render(request, 'ttsa_app/tournament_management.html', {
-        'profile': request.user.playerprofile,
-        'page_obj': page_obj,
-    })
+    return render(request, 'ttsa_app/app.html', _merged_app_context(request, 'management'))
 
 
 @login_required
@@ -1831,12 +2092,11 @@ def tournament_player_results_api(request, tournament_id):
         tournament = get_object_or_404(Tournament, id=tournament_id)
         
         # Check if user participated in this tournament
-        # We'll match by player name since TournamentPlayer uses player_name, not a direct user relationship
+        # TournamentPlayer uses a free-text player_name, so match all known identities
         tournament_player = TournamentPlayer.objects.filter(
-            tournament=tournament,
-            player_name=request.user.username,
-            status='registered'
-        ).first()
+            user_tournament_identity_q(request.user),
+            tournament=tournament
+        ).order_by('-registered_at').first()
         
         if not tournament_player:
             return JsonResponse({
@@ -1923,10 +2183,12 @@ def player_tournament_create(request):
     else:
         form = TournamentForm(initial={'status': 'upcoming'})
 
-    return render(request, 'ttsa_app/tournament_form.html', {
+    return render(request, 'ttsa_app/app.html', {
         'profile': request.user.playerprofile,
         'form': form,
         'title': 'Create Tournament',
+        'spa_view': 'tournament_form',
+        'page_title': 'Create Tournament - TTSA Academy',
     })
 
 
@@ -1948,11 +2210,13 @@ def player_tournament_edit(request, tournament_id):
     else:
         form = TournamentForm(instance=tournament)
 
-    return render(request, 'ttsa_app/tournament_form.html', {
+    return render(request, 'ttsa_app/app.html', {
         'profile': request.user.playerprofile,
         'form': form,
         'title': 'Edit Tournament',
         'tournament': tournament,
+        'spa_view': 'tournament_form',
+        'page_title': 'Edit Tournament - TTSA Academy',
     })
 
 
@@ -2436,7 +2700,9 @@ def player_tournament_manage(request, tournament_id):
         'teams': teams,
     }
 
-    return render(request, 'ttsa_app/tournament_manage.html', context)
+    context['spa_view'] = 'tournament_manage'
+    context['page_title'] = f'{tournament.name} - Manage Tournament'
+    return render(request, 'ttsa_app/app.html', context)
 
 
 @login_required
@@ -2514,12 +2780,8 @@ def player_tournament_print_pairings(request, tournament_id):
     from ttsaadmin.models import AcademySettings
     academy_settings = AcademySettings.objects.first()
 
-    context = {
-        'tournament': tournament,
-        'round_data': round_data,
-        'academy_settings': academy_settings,
-    }
-    return render(request, 'ttsa_app/tournament_print_pairings.html', context)
+    academy_settings = AcademySettings.objects.first()
+    return tournament_pairings_pdf(tournament, round_data, academy_settings)
 
 
 @login_required
@@ -2551,13 +2813,11 @@ def player_tournament_print_standings(request, tournament_id):
     from ttsaadmin.models import AcademySettings
     academy_settings = AcademySettings.objects.first()
 
-    context = {
-        'tournament': tournament,
-        'standings': standings,
-        'round_number': latest_completed.round_number if latest_completed else None,
-        'academy_settings': academy_settings,
-    }
-    return render(request, 'ttsa_app/tournament_print_standings.html', context)
+    academy_settings = AcademySettings.objects.first()
+    return tournament_standings_pdf(
+        tournament, standings,
+        latest_completed.round_number if latest_completed else None,
+        academy_settings)
 
 
 @login_required
@@ -2570,9 +2830,5 @@ def player_tournament_print_players(request, tournament_id):
     from ttsaadmin.models import AcademySettings
     academy_settings = AcademySettings.objects.first()
 
-    context = {
-        'tournament': tournament,
-        'players': players,
-        'academy_settings': academy_settings,
-    }
-    return render(request, 'ttsa_app/tournament_print_players.html', context)
+    academy_settings = AcademySettings.objects.first()
+    return tournament_players_pdf(tournament, players, academy_settings)

@@ -88,6 +88,7 @@ urlpatterns = [
     ),
     path('admin/', admin.site.urls),
     path('ttsa-admin/', include('ttsaadmin.urls')),
+    path('accounts/', include('allauth.urls')),
     path('', include('ttsa_app.urls')),
 ]
 

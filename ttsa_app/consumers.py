@@ -282,6 +282,10 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         result = data.get('result')
         game.status = 'completed'
         game.result = result
+        winner = data.get('winner')
+        game.winner = winner if winner in ('white', 'black', 'draw') else (
+            result if result in ('white', 'black', 'draw') else None
+        )
         game.completed_at = timezone.now()
         await self.update_game(game)
         
@@ -325,6 +329,7 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         if accepted:
             game.status = 'completed'
             game.result = 'draw'
+            game.winner = 'draw'
             game.completed_at = timezone.now()
             await self.update_game(game)
             
@@ -352,6 +357,7 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         winner = 'black' if game.white_player == self.user else 'white'
         game.status = 'completed'
         game.result = 'resignation'
+        game.winner = winner
         game.completed_at = timezone.now()
         await self.update_game(game)
         
@@ -379,6 +385,7 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         # Reset game state for rematch
         game.status = 'playing'
         game.result = None
+        game.winner = None
         game.completed_at = None
         game.current_fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
         game.pgn = ''
@@ -471,6 +478,7 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         if result:
             game.status = 'completed'
             game.result = result
+            game.winner = result
             game.completed_at = timezone.now()
             await self.update_game(game)
             
@@ -592,6 +600,7 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         winner = data.get('winner')
         game.status = 'completed'
         game.result = winner
+        game.winner = winner
         game.completed_at = timezone.now()
         await self.update_game(game)
         
@@ -813,6 +822,7 @@ class MultiplayerGameConsumer(AsyncWebsocketConsumer):
         
         game.status = 'completed'
         game.result = 'timeout'
+        game.winner = winner
         game.completed_at = timezone.now()
         
         # Update clock times to reflect timeout

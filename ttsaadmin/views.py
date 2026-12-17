@@ -68,12 +68,11 @@ def tournament_manager_required(view_func):
 def admin_dashboard(request):
     """Main dashboard view for TTSA admin portal"""
     if not request.user.is_ttsa_admin:
-        messages.error(request, 'You do not have permission to access the admin dashboard.')
-        return redirect('dashboard')
+        return redirect('tournaments')
     
     from django.db.models import Count, Q
     from datetime import datetime, timedelta
-    from .models import Tournament, TournamentPlayer
+    from .models import Tournament, TournamentPlayer, PageVisit
     from ttsa_app.models import PlayerProfile, ChessGame, MultiplayerGame
     
     # Get statistics
@@ -87,6 +86,26 @@ def admin_dashboard(request):
         Q(completed_at__gte=seven_days_ago, completed_at__lte=now) |
         Q(completed_at__isnull=True, end_date__gte=seven_days_ago, end_date__lte=now)
     ).count()
+    
+    # Online users (visited in last 5 minutes)
+    five_minutes_ago = now - timedelta(minutes=5)
+    online_users = PageVisit.objects.filter(visited_at__gte=five_minutes_ago).values('user').distinct().count()
+    
+    # Total visits (last 7 days)
+    total_visits = PageVisit.objects.filter(visited_at__gte=seven_days_ago).count()
+    
+    # Recent visits grouped by user/session (latest visit per user)
+    # Get all recent visits and group by user/session in Python
+    all_visits = PageVisit.objects.select_related('user').order_by('-visited_at')[:200]
+    seen = {}
+    recent_visits = []
+    for visit in all_visits:
+        key = (visit.user_id, visit.session_key)
+        if key not in seen:
+            seen[key] = True
+            recent_visits.append(visit)
+        if len(recent_visits) >= 50:
+            break
     
     # Get upcoming tournaments (ongoing, upcoming, and completed tournaments)
     upcoming_tournaments = Tournament.objects.select_related('created_by').filter(
@@ -112,6 +131,9 @@ def admin_dashboard(request):
         'active_players': active_players,
         'games_today': games_today,
         'completed_tournaments': completed_tournaments,
+        'online_users': online_users,
+        'total_visits': total_visits,
+        'recent_visits': recent_visits,
         'upcoming_tournaments': upcoming_tournaments,
         'show_tournament_form': False,  # Don't show form by default
         'profile_photo_url': profile_photo_url,
@@ -212,19 +234,27 @@ def admin_players_data(request):
     user_to_profile = {profile.user_id: profile.id for profile in profiles}
     multiplayer_games = MultiplayerGame.objects.filter(
         status='completed'
-    ).values('white_player_id', 'black_player_id', 'result')
+    ).values('white_player_id', 'black_player_id', 'result', 'winner')
     for game in multiplayer_games:
-        for player_id, won in (
-            (game['white_player_id'], game['result'] == 'white'),
-            (game['black_player_id'], game['result'] == 'black'),
+        winner = game['winner']
+        if winner is None:
+            # Legacy rows predating the winner field: direct results map to the
+            # winner, draws are neutral, resignation/timeout winners are unknown.
+            if game['result'] in ('white', 'black'):
+                winner = game['result']
+            elif game['result'] == 'draw':
+                winner = 'draw'
+        for player_id, side in (
+            (game['white_player_id'], 'white'),
+            (game['black_player_id'], 'black'),
         ):
             profile_id = user_to_profile.get(player_id)
             if profile_id is None:
                 continue
             player_stats[profile_id]['games_played'] += 1
-            if won:
+            if winner == side:
                 player_stats[profile_id]['wins'] += 1
-            elif game['result'] in ['white', 'black']:
+            elif winner in ('white', 'black'):
                 player_stats[profile_id]['losses'] += 1
 
     active_since = (timezone.now() - timedelta(days=30)).date()
@@ -536,7 +566,7 @@ def add_youtube_channel(request):
     """View for adding a YouTube channel"""
     if not request.user.is_ttsa_admin:
         messages.error(request, 'You do not have permission to add YouTube channels.')
-        return redirect('dashboard')
+        return redirect('chess_game')
     
     if request.method == 'POST':
         form = YouTubeChannelForm(request.POST)
@@ -647,7 +677,7 @@ def add_video_lesson(request):
     """View for adding a YouTube video lesson"""
     if not request.user.is_ttsa_admin:
         messages.error(request, 'You do not have permission to add video lessons.')
-        return redirect('dashboard')
+        return redirect('chess_game')
     
     if request.method == 'POST':
         form = VideoLessonForm(request.POST)
@@ -835,7 +865,7 @@ def delete_youtube_channel(request, channel_id):
 @login_required
 @require_POST
 def sync_channel_videos(request):
-    """API endpoint to sync videos from YouTube channels (limited to 100 videos)"""
+    """API endpoint to sync videos from YouTube channels"""
     try:
         import json
         data = json.loads(request.body)
@@ -853,57 +883,62 @@ def sync_channel_videos(request):
         if difficulty not in valid_difficulties:
             return JsonResponse({'success': False, 'error': f'Invalid difficulty. Valid options: {valid_difficulties}'})
         
-        # Get channel
-        try:
-            channel = YouTubeChannel.objects.get(channel_id=channel_id, is_active=True)
-        except YouTubeChannel.DoesNotExist:
-            return JsonResponse({'success': False, 'error': 'Channel not found or not active'})
-        
-        # Sync videos synchronously with 100 video limit
-        from .youtube_utils import fetch_channel_videos, YouTubeChannelError
-        
-        try:
-            # Fetch up to 100 videos from YouTube API
-            videos = fetch_channel_videos(channel.channel_id, max_results=100)
-            
-            added_count = 0
-            skipped_count = 0
-            
-            for video_data in videos:
-                try:
-                    # Check if video already exists
-                    if VideoLesson.objects.filter(youtube_id=video_data['video_id']).exists():
-                        skipped_count += 1
-                        continue
-                    
-                    # Create VideoLesson
-                    with transaction.atomic():
-                        video_lesson = VideoLesson.objects.create(
-                            title=video_data['title'],
-                            description=video_data['description'][:500],
-                            youtube_id=video_data['video_id'],
-                            thumbnail_url=video_data['thumbnail_url'],
-                            channel_name=video_data['channel_name'],
-                            duration='',
-                            category=category,
-                            difficulty=difficulty,
-                            views=0,
-                            order=0,
-                        )
-                        added_count += 1
-                        
-                except Exception as e:
-                    continue
-            
-            return JsonResponse({
-                'success': True,
-                'message': f'Sync completed. Added {added_count} videos, skipped {skipped_count} existing videos.',
-                'videos_added': added_count,
-                'videos_skipped': skipped_count
-            })
-            
-        except YouTubeChannelError as e:
-            return JsonResponse({'success': False, 'error': f'Error fetching videos: {str(e)}'})
+        # Get channels to sync - resolve handles/URLs to stored channel IDs
+        from .youtube_utils import extract_channel_id, resolve_channel_id_from_page
+
+        if channel_id:
+            candidates = {channel_id, extract_channel_id(channel_id)}
+            resolved_id = resolve_channel_id_from_page(channel_id)
+            if resolved_id:
+                candidates.add(resolved_id)
+            channels = YouTubeChannel.objects.filter(
+                Q(channel_id__in=candidates)
+                | Q(channel_url__in=list(candidates) + [
+                    f'https://www.youtube.com/channel/{c}' for c in candidates if c
+                ]),
+                is_active=True,
+            )
+            if not channels.exists():
+                return JsonResponse({'success': False, 'error': f'Channel not found or not active: {channel_id}'})
+        else:
+            channels = YouTubeChannel.objects.filter(is_active=True)
+
+        if not channels.exists():
+            return JsonResponse({'success': False, 'error': 'No active YouTube channels found'})
+
+        # Sync videos synchronously - bulk insert keeps this fast even for
+        # large channels (Data API -> innertube -> RSS fallback chain)
+        from .youtube_utils import fetch_channel_videos_auto, bulk_save_video_lessons, YouTubeChannelError
+
+        total_added = 0
+        total_skipped = 0
+        errors = []
+
+        for channel in channels:
+            try:
+                videos = fetch_channel_videos_auto(channel.channel_id, max_results=0)
+                added_count, skipped_count = bulk_save_video_lessons(videos, category, difficulty)
+                total_added += added_count
+                total_skipped += skipped_count
+
+            except YouTubeChannelError as e:
+                errors.append(f'{channel.channel_name}: {str(e)}')
+            except Exception as e:
+                errors.append(f'{channel.channel_name}: {str(e)}')
+
+        if errors and total_added == 0 and total_skipped == 0:
+            return JsonResponse({'success': False, 'error': '; '.join(errors)})
+
+        message = f'Sync completed. Added {total_added} videos, skipped {total_skipped} existing videos.'
+        if errors:
+            message += f' ({len(errors)} channel(s) failed: {"; ".join(errors)})'
+
+        return JsonResponse({
+            'success': True,
+            'message': message,
+            'videos_added': total_added,
+            'videos_skipped': total_skipped,
+        })
         
     except Exception as e:
         return JsonResponse({'success': False, 'error': f'An error occurred: {str(e)}'})
@@ -1063,7 +1098,7 @@ def tournament_create(request):
     """View for creating new tournaments"""
     if not request.user.can_manage_tournaments:
         messages.error(request, 'You do not have permission to create tournaments. Upgrade to PLAYER_PLUS to create and manage tournaments.')
-        return redirect('dashboard')
+        return redirect('tournaments')
     
     if request.method == 'POST':
         form = TournamentForm(request.POST)
@@ -1188,7 +1223,7 @@ def tournament_edit(request, tournament_id):
     
     if not request.user.can_manage_tournaments:
         messages.error(request, 'You do not have permission to edit tournaments.')
-        return redirect('dashboard')
+        return redirect('tournaments')
     
     from .models import Tournament, TournamentPlayer
     from ttsa_app.models import PlayerProfile, ChessGame, MultiplayerGame
@@ -1421,7 +1456,7 @@ def tournament_games(request, tournament_id):
     """View for managing tournament games"""
     if not request.user.can_manage_tournaments:
         messages.error(request, 'You do not have permission to manage tournament games.')
-        return redirect('dashboard')
+        return redirect('tournaments')
     
     tournament = get_object_or_404(Tournament, id=tournament_id)
     games = tournament.games.select_related('white_player', 'black_player').order_by('round_number', 'board_number')
@@ -3077,6 +3112,7 @@ def send_sms_message(request):
         message_type = data.get('message_type', 'broadcast')
         message_content = data.get('message', '').strip()
         recipients_data = data.get('recipients', [])
+        tournament_id = data.get('tournament_id')
 
         if not message_content:
             return JsonResponse({'success': False, 'error': 'Message content is required'}, status=400)
@@ -3095,14 +3131,25 @@ def send_sms_message(request):
                     validated_phone = sms_service.validate_phone_number(phone)
                     phone_numbers.append(validated_phone)
                     recipient_details.append({
+                        **{k: v for k, v in recipient.items() if k != 'phone'},
                         'phone_number': validated_phone,
-                        'name': recipient.get('name', recipient.get('username', ''))
+                        'name': recipient.get('name') or recipient.get('first_name') or recipient.get('username', ''),
                     })
                 except ElezaSMSError as e:
                     logger.warning(f"Invalid phone number {phone}: {str(e)}")
 
         if not phone_numbers:
             return JsonResponse({'success': False, 'error': 'No valid phone numbers provided'}, status=400)
+
+        # Optional tournament context for {tournament}/{date}/{venue} placeholders
+        tournament_ctx = {}
+        if tournament_id:
+            try:
+                t_obj = Tournament.objects.filter(id=tournament_id).first()
+                if t_obj:
+                    tournament_ctx = _sms_tournament_context(t_obj)
+            except Exception:
+                pass
 
         # Create SMS message record
         sms_message = SMSMessage.objects.create(
@@ -3117,20 +3164,24 @@ def send_sms_message(request):
         # Send SMS via Eleza API
         try:
             if message_type == 'personalized':
-                # For personalized messages, replace {name} placeholder with recipient's name
+                # Personalized: resolve {name}/{phone}/{tournament}/{date}/{venue}/{points}
+                # per recipient. Tournament fields prefer values stored on the
+                # recipient (set when loaded from a tournament), then fall back
+                # to the selected tournament.
                 messages = []
                 for phone, detail in zip(phone_numbers, recipient_details):
-                    # Replace {name} with the recipient's name, or use a generic greeting if no name
-                    recipient_name = detail.get('name', 'Player')
-                    personalized_message = message_content.replace('{name}', recipient_name)
+                    personalized_message = _render_sms_placeholders(
+                        message_content, detail, tournament_ctx)
                     messages.append({
                         'phone_number': phone,
                         'message': personalized_message
                     })
                 api_response = sms_service.send_personalized_sms(messages)
             else:
-                # Broadcast message
-                api_response = sms_service.send_broadcast_sms(phone_numbers, message_content)
+                # Broadcast: only tournament-level placeholders can be resolved
+                broadcast_message = _render_sms_placeholders(
+                    message_content, {}, tournament_ctx, include_recipient=False)
+                api_response = sms_service.send_broadcast_sms(phone_numbers, broadcast_message)
 
             # Update SMS message record with API response
             # API returns a list of message results
@@ -3307,6 +3358,12 @@ def get_quick_select_players(request):
                 user__role='player_plus',
                 phone_number__isnull=False
             ).exclude(phone_number='').only('user__id', 'user__username', 'user__first_name', 'user__last_name', 'phone_number')[:100]
+        elif select_type == 'all':
+            # Every player account with a phone number (across the whole database)
+            profiles = PlayerProfile.objects.select_related('user').filter(
+                user__role__in=['player', 'player_plus'],
+                phone_number__isnull=False
+            ).exclude(phone_number='').only('user__id', 'user__username', 'user__first_name', 'user__last_name', 'phone_number')
         else:
             return JsonResponse({'success': False, 'error': 'Invalid select type'}, status=400)
         
@@ -3330,3 +3387,137 @@ def get_quick_select_players(request):
     except Exception as e:
         logger.exception('Error fetching quick select players')
         return JsonResponse({'success': False, 'error': f'Error fetching players: {str(e)}'}, status=500)
+
+
+def _render_sms_placeholders(template, recipient, tournament_ctx, include_recipient=True):
+    """Replace {name}/{phone}/{tournament}/{date}/{venue}/{points} placeholders.
+
+    Recipient-level values win; tournament context fills the rest. Missing
+    values render as an em dash so no raw placeholder reaches the SMS.
+    """
+    mapping = {}
+    if include_recipient:
+        mapping.update({
+            'name': recipient.get('name') or 'Player',
+            'phone': recipient.get('phone_number') or recipient.get('phone') or '',
+            'points': recipient.get('points') or '',
+        })
+    mapping.update({
+        'tournament': recipient.get('tournament') or tournament_ctx.get('name') or '',
+        'date': recipient.get('date') or tournament_ctx.get('date') or '',
+        'venue': recipient.get('venue') or tournament_ctx.get('venue') or '',
+    })
+    for key, value in mapping.items():
+        text = str(value) if value not in (None, '') else '—'
+        template = template.replace('{' + key + '}', text)
+    return template
+
+
+def _sms_tournament_context(tournament):
+    """Placeholder values derived from a tournament record."""
+    start = getattr(tournament, 'start_date', None)
+    return {
+        'name': tournament.name or '',
+        'date': start.strftime('%d %b %Y') if start else '',
+        'venue': tournament.venue or '',
+    }
+
+
+def _profile_phone_for_name(player_name):
+    """Best-effort phone lookup for a tournament player name via user accounts."""
+    from ttsa_app.models import PlayerProfile, User
+    parts = (player_name or '').strip().split(None, 1)
+    if not parts:
+        return ''
+    first = parts[0]
+    last = parts[1] if len(parts) > 1 else ''
+    qs = User.objects.filter(first_name__iexact=first)
+    if last:
+        qs = qs.filter(last_name__iexact=last)
+    profile = PlayerProfile.objects.select_related('user').filter(
+        user__in=qs, phone_number__isnull=False
+    ).exclude(phone_number='').first()
+    return profile.phone_number if profile else ''
+
+
+@login_required
+@require_GET
+def sms_tournaments_list(request):
+    """List all tournaments (including historical) for SMS recipient selection."""
+    if not request.user.is_ttsa_admin:
+        return JsonResponse({'success': False, 'error': 'TTSA Admin access required'}, status=403)
+    try:
+        tournaments = Tournament.objects.order_by('-start_date').values(
+            'id', 'name', 'venue', 'start_date', 'status'
+        )[:500]
+        data = [{
+            'id': t['id'],
+            'name': t['name'],
+            'venue': t['venue'],
+            'date': t['start_date'].strftime('%d %b %Y') if t['start_date'] else '',
+            'status': t['status'],
+        } for t in tournaments]
+        return JsonResponse({'success': True, 'tournaments': data})
+    except Exception as e:
+        logger.exception('Error fetching SMS tournament list')
+        return JsonResponse({'success': False, 'error': f'Error fetching tournaments: {str(e)}'}, status=500)
+
+
+@login_required
+@require_GET
+def sms_tournament_players(request):
+    """Get SMS recipients for every player who participated in a tournament.
+
+    Works with historical tournaments. Players are deduplicated by phone
+    number (falling back to name) so nobody receives the message twice.
+    """
+    if not request.user.is_ttsa_admin:
+        return JsonResponse({'success': False, 'error': 'TTSA Admin access required'}, status=403)
+    try:
+        from .models import TournamentPlayer
+        tournament_id = request.GET.get('tournament_id')
+        tournament = get_object_or_404(Tournament, id=tournament_id)
+        ctx = _sms_tournament_context(tournament)
+
+        players = tournament.players.exclude(
+            status__in=['withdrawn', 'disqualified', 'pending_payment']
+        ).select_related('team').order_by('player_name')
+
+        seen = set()
+        recipients = []
+        skipped_no_phone = 0
+        for p in players:
+            phone = (p.phone or '').strip()
+            if not phone:
+                phone = _profile_phone_for_name(p.player_name)
+            if not phone:
+                skipped_no_phone += 1
+                continue
+            dedupe_key = phone
+            if dedupe_key in seen:
+                continue
+            seen.add(dedupe_key)
+            recipients.append({
+                'id': f'tp_{p.id}',
+                'name': p.player_name,
+                'first_name': p.player_name,
+                'last_name': '',
+                'username': p.player_name,
+                'phone_number': phone,
+                'rating': p.rating,
+                'tournament': ctx['name'],
+                'date': ctx['date'],
+                'venue': ctx['venue'],
+                'points': str(p.points),
+            })
+
+        return JsonResponse({
+            'success': True,
+            'tournament': {'id': tournament.id, **ctx},
+            'players': recipients,
+            'count': len(recipients),
+            'skipped_no_phone': skipped_no_phone,
+        })
+    except Exception as e:
+        logger.exception('Error fetching tournament players for SMS')
+        return JsonResponse({'success': False, 'error': f'Error fetching tournament players: {str(e)}'}, status=500)

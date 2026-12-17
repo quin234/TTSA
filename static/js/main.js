@@ -1,29 +1,12 @@
 // Main JavaScript for TTSA Chess Academy
 document.addEventListener('DOMContentLoaded', function() {
-    initializeMobileMenu();
     initializeNotifications();
     initializeTooltips();
     initializeAnimations();
 });
 
-// Mobile Menu Toggle
-function initializeMobileMenu() {
-    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('mobileMenuOverlay');
-    
-    if (mobileMenuToggle && sidebar && overlay) {
-        mobileMenuToggle.addEventListener('click', function() {
-            sidebar.classList.toggle('open');
-            overlay.classList.toggle('hidden');
-        });
-        
-        overlay.addEventListener('click', function() {
-            sidebar.classList.remove('open');
-            overlay.classList.add('hidden');
-        });
-    }
-}
+// Mobile Menu Toggle is handled by the inline script in base.html
+// (it also manages the overlay, body scroll-lock, and Escape key).
 
 // Notification System
 function initializeNotifications() {

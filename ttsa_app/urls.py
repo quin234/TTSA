@@ -6,23 +6,17 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('signup/', views.signup, name='signup'),
     path('login/', views.login_view, name='login'),
+    path('password/reset/request/', views.password_reset_request, name='password_reset_request'),
+    path('password/reset/confirm/', views.password_reset_confirm, name='password_reset_confirm'),
     path('logout/', auth_views.LogoutView.as_view(next_page='chess_game'), name='logout'),
     
     path('game/', views.chess_game, name='chess_game'),
     
-    path('lessons/', views.lessons, name='lessons'),
-    path('lessons/<int:lesson_id>/', views.lesson_detail, name='lesson_detail'),
-    
     path('video-lessons/', views.video_lessons, name='video_lessons'),
-    
-    path('puzzles/', views.puzzles, name='puzzles'),
-    path('achievements/', views.achievements, name='achievements'),
+
     path('tournaments/', views.tournaments_view, name='tournaments'),
+    path('tournaments/<int:tournament_id>/', views.tournament_detail_by_id, name='tournament_detail_by_id'),
     path('tournaments/<slug:tournament_slug>/', views.tournament_detail, name='tournament_detail'),
-    path('leaderboard/', views.leaderboard, name='leaderboard'),
-    path('friends/', views.friends, name='friends'),
-    path('messages/', views.messages_view, name='messages'),
-    path('news/', views.news, name='news'),
     path('settings/', views.settings_view, name='settings'),
     path('settings/change-username/', views.change_username, name='change_username'),
     path('settings/change-password/', views.change_password, name='change_password'),
@@ -44,6 +38,8 @@ urlpatterns = [
     path('api/tournaments/', views.tournaments_api, name='tournaments_api'),
     path('api/tournaments/<int:tournament_id>/register/', views.tournament_register_api, name='tournament_register_api'),
     path('api/tournaments/<int:tournament_id>/unregister/', views.tournament_unregister_api, name='tournament_unregister_api'),
+    path('api/tournaments/payment/<str:checkout_request_id>/status/', views.tournament_payment_status_api, name='tournament_payment_status_api'),
+    path('api/mpesa/callback/', views.mpesa_callback, name='mpesa_callback'),
     path('api/tournaments/<int:tournament_id>/player-results/', views.tournament_player_results_api, name='tournament_player_results_api'),
     path('api/my-tournaments/', views.my_tournaments_api, name='my_tournaments_api'),
 

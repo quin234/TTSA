@@ -135,7 +135,7 @@
                     <input type="checkbox" id="ratedToggle" class="form-checkbox h-4 w-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500">
                     <span class="ml-2 font-medium text-gray-700">Rated</span>
                 </label>
-                <span id="ratingDisplay" class="text-xs text-gray-500">{% if profile %}Rating: {{ profile.rating }}{% endif %}</span>
+                <span id="ratingDisplay" class="text-xs text-gray-500">{% if profile %}AI Rating: {{ profile.ai_rating }}{% endif %}</span>
             </div>
 
             <!-- Game Controls -->
@@ -221,9 +221,10 @@ let nextPlayerColor = 'white';
 let gameTimer = null;
 let boardResizeObserver = null;
 let boardResizeFrame = null;
+let lastSquareSize = 0;
 let secondsElapsed = 0;
 let isRated = false;
-const playerRating = {{ profile.rating|default:1500 }};
+const playerRating = {{ profile.ai_rating|default:1500 }};
 
 // Click-to-move functionality
 let selectedSquare = null;
@@ -440,6 +441,25 @@ function updateCheckHighlight() {
 
 function resizeChessBoard() {
     if (!board) return;
+
+    // chessboard.js resize() rebuilds the entire board DOM, which shows as a
+    // flash. The ResizeObserver and window resize events can both fire for a
+    // single layout change (and RO may report sub-pixel fluctuations), so only
+    // rebuild when the computed square size would actually change.
+    const shell = document.querySelector('.chess-board-shell');
+    const containerWidth = shell ? Math.floor(shell.getBoundingClientRect().width) : 0;
+    if (!containerWidth || containerWidth <= 0) {
+        return;
+    }
+    let boardWidth = containerWidth - 1;
+    while (boardWidth % 8 !== 0 && boardWidth > 0) {
+        boardWidth--;
+    }
+    const squareSize = boardWidth / 8;
+    if (squareSize === lastSquareSize) {
+        return;
+    }
+    lastSquareSize = squareSize;
 
     if (boardResizeFrame) {
         cancelAnimationFrame(boardResizeFrame);
@@ -680,6 +700,11 @@ function stopGameTimer() {
         gameTimer = null;
     }
 }
+
+// Stop timers when the SPA shell swaps this page out
+window.addEventListener('spa:before-navigate', function() {
+    stopGameTimer();
+});
 
 // Advanced Chess Engine Implementation
 class ChessEngine {
@@ -1792,7 +1817,10 @@ async function makeAIMove() {
         
         const response = await fetch('/api/stockfish-move/', {
             method: 'POST',
-            body: formData
+            body: formData,
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
         });
         
         if (!response.ok) {
@@ -2020,7 +2048,7 @@ function saveGame(result) {
                 ratingResult.textContent = `${data.new_rating} (${sign}${data.rating_change})`;
             }
             if (ratingDisplay && typeof data.new_rating !== 'undefined') {
-                ratingDisplay.textContent = `Rating: ${data.new_rating}`;
+                ratingDisplay.textContent = `AI Rating: ${data.new_rating}`;
             }
         }
     })
@@ -2133,16 +2161,27 @@ function startNewGame() {
 
 function undoMove() {
     if (!game || !board) return;
-    
-    // Undo the last move
-    game.undo();
-    moveHistory.pop();
-    
+
+    // Undo in full turns: when it's the player's turn the last move was
+    // the AI's reply, so take back both plies to return to the player's
+    // previous position. When the AI is mid-turn, undo only the player's
+    // last move.
+    const playerTurn = playerColor === 'white' ? 'w' : 'b';
+    const undos = game.turn() === playerTurn ? 2 : 1;
+
+    for (let i = 0; i < undos; i++) {
+        if (!game.undo()) break;
+        moveHistory.pop();
+    }
+
     // Update board position
     board.position(game.fen());
-    
-    // Update UI
+
+    // Clear stale square highlights and refresh state
+    clearHighlights();
+    lastMove = null;
     updateTurnIndicator();
+    updateCheckHighlight();
 }
 
 function flipBoard() {

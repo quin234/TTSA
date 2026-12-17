@@ -2,7 +2,7 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from ttsaadmin.models import YouTubeChannel
-from ttsaadmin.youtube_utils import fetch_channel_videos, YouTubeChannelError
+from ttsaadmin.youtube_utils import fetch_channel_videos_auto, bulk_save_video_lessons, extract_channel_id, resolve_channel_id_from_page, YouTubeChannelError
 from ttsa_app.models import VideoLesson
 import logging
 
@@ -21,8 +21,8 @@ class Command(BaseCommand):
         parser.add_argument(
             '--max-videos',
             type=int,
-            default=50,
-            help='Maximum number of videos to fetch per channel (default: 50)',
+            default=0,
+            help='Maximum number of videos to fetch per channel (0 = all, default: 0)',
         )
         parser.add_argument(
             '--category',
@@ -59,9 +59,19 @@ class Command(BaseCommand):
             )
             return
 
-        # Get channels to sync
+        # Get channels to sync - resolve handles/URLs to stored channel IDs
         if channel_id:
-            channels = YouTubeChannel.objects.filter(channel_id=channel_id, is_active=True)
+            from django.db.models import Q
+            candidates = {channel_id, extract_channel_id(channel_id)}
+            resolved_id = resolve_channel_id_from_page(channel_id)
+            if resolved_id:
+                candidates.add(resolved_id)
+            channels = YouTubeChannel.objects.filter(
+                Q(channel_id__in=candidates) | Q(channel_url__in=list(candidates) + [
+                    f'https://www.youtube.com/channel/{c}' for c in candidates if c
+                ]),
+                is_active=True,
+            )
             if not channels.exists():
                 self.stdout.write(
                     self.style.ERROR(f'Channel with ID {channel_id} not found or not active')
@@ -80,40 +90,12 @@ class Command(BaseCommand):
             self.stdout.write(f'\nSyncing videos from channel: {channel.channel_name} ({channel.channel_id})')
             
             try:
-                # Fetch videos from YouTube API
-                videos = fetch_channel_videos(channel.channel_id, max_results=max_videos)
-                self.stdout.write(f'Fetched {len(videos)} videos from YouTube API')
-                
-                added_count = 0
-                skipped_count = 0
-                
-                for video_data in videos:
-                    try:
-                        # Check if video already exists
-                        if VideoLesson.objects.filter(youtube_id=video_data['video_id']).exists():
-                            skipped_count += 1
-                            continue
-                        
-                        # Create VideoLesson
-                        with transaction.atomic():
-                            video_lesson = VideoLesson.objects.create(
-                                title=video_data['title'],
-                                description=video_data['description'][:500],  # Truncate if too long
-                                youtube_id=video_data['video_id'],
-                                thumbnail_url=video_data['thumbnail_url'],
-                                channel_name=video_data['channel_name'],
-                                duration='',  # Duration would need additional API call
-                                category=category,
-                                difficulty=difficulty,
-                                views=0,
-                                order=0,
-                            )
-                            added_count += 1
-                            
-                    except Exception as e:
-                        logger.error(f'Error processing video {video_data["video_id"]}: {str(e)}')
-                        total_errors += 1
-                
+                # Fetch videos (Data API when keyed, innertube playlist, RSS fallback)
+                videos = fetch_channel_videos_auto(channel.channel_id, max_results=max_videos)
+                self.stdout.write(f'Fetched {len(videos)} videos')
+
+                added_count, skipped_count = bulk_save_video_lessons(videos, category, difficulty)
+
                 total_videos_added += added_count
                 total_videos_skipped += skipped_count
                 

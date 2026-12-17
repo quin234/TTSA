@@ -12,7 +12,7 @@ import multiprocessing
 import os
 
 # Server socket
-bind = "unix:/var/run/gunicorn/ttsa.sock"
+bind = "unix:/var/run/gunicorn-ttsa/ttsa.sock"
 # Alternative: If using TCP socket
 # bind = "127.0.0.1:8000"
 
@@ -34,7 +34,7 @@ proc_name = "ttsa"
 
 # Server mechanics
 daemon = False
-pidfile = "/var/run/gunicorn/ttsa.pid"
+pidfile = "/var/run/gunicorn-ttsa/ttsa.pid"
 umask = 0
 user = None  # Set to your application user (e.g., 'www-data')
 group = None  # Set to your application group (e.g., 'www-data')
